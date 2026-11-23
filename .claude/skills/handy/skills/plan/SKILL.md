@@ -8,6 +8,12 @@ Generate an engineering-focused project plan for an experienced builder working 
 
 **Project**: $@
 
+## Base Skill
+
+Apply the `runbook` skill for the workflow (frame, recall, topic map, deep research, page-set design, self-review), page sizing and style, runbook anatomy ([H]/[W]/[R] gates, failure paths, briefing), and pedagogy. This skill is the construction domain profile for it: the sections below add only what is specific to solo building in Seattle. Where this file and `runbook` differ, this file wins for construction content.
+
+**Domain profile**: audience = expert builder working solo (so omit worked examples and basic explanations, per `runbook` expertise-reversal guidance); stakes = structure, code compliance, injury; authoritative sources = Seattle codes, manufacturer TDS/SDS, Carroll, Thallon, Ching (below); output = the page set in Output Location.
+
 ## User Context
 - Expert-level construction experience across multiple trades
 - Engineering background (structural, mechanical, electrical principles)
@@ -38,17 +44,18 @@ Generate an engineering-focused project plan for an experienced builder working 
 
 ## Research Requirements
 
-Follow the `meta-research-workflow` skill's Core Workflow and Source Documentation Requirements for search methodology and citation discipline (multi-source verification, full URL/title/access-date citation). Use the @research agent to investigate:
+Search and read with StaplerMCP first, then the built-in `WebSearch`/`WebFetch` (tool order and link validation per `runbook`). Build the topic map and run the deep research as `runbook` specifies (it applies `meta-research-workflow` for method and citations). Seed the topic map with these construction rows:
 1. Current Seattle code requirements for the specific project scope
 2. Seattle permit requirements and inspection trigger points
 3. Professional techniques and trade methods (not DIY tutorials)
 4. John Carroll "Working Alone" techniques applicable to this project
 5. Material specifications and engineering data
 6. Manufacturer TDS/SDS for all primary materials — retrieve deeplink URLs
+7. Product options for every item the project buys (candidates, datasheets, listings, owner reviews, retailers) — feeds the Buying Guide page (§5)
 
 ## Required Output Structure
 
-Generate a Zettelkasten note in `logseq/pages/` with this structure:
+Generate Zettelkasten notes in `logseq/pages/` as a hub plus child pages (see Output Location); the hub carries the front matter below, and the numbered sections are distributed across the pages:
 
 ```markdown
 ---
@@ -192,11 +199,21 @@ Focus on:
 - Material compatibility (galvanic, chemical, moisture)
 - PNW-appropriate materials (rot resistance, moisture tolerance)
 
+**Buying Guide** (its own child page, linked from the hub and from this section)
+
+Every item the project purchases gets one row on `[Project Name] - Buying Guide.md`, so selection and ordering happen in one place:
+- Method: run `product-selection` for each item (interview, 2-4 candidates across price tiers, links checked for HTTP 200, comparison table) and `review-longevity-research` for owner reviews and failure modes; add the manufacturer's data sheet and listing mark (UL, ETL) from the TDS research.
+- Columns: item and role in the project; chosen product (or "not chosen" with the spec it must meet); price with date; datasheet or product link; listing or code mark; review status (sources opened, or "none collected"); retailer links (Lowe's, then Amazon, per `product-selection`); status (provisional, approved, ordered).
+- A second table lists alternatives considered and the reason each was dropped, so the choice is not re-litigated.
+- Record each pick under `## Decisions Made / Locked` as in the `knowledge-synthesis` Decision Write-Back Pattern; give recurring products and retailers a Product & Retailer Zettel; once bought, `product-manual-finder` stores the manual in `logseq/assets/`.
+- Mark any claim not read from the source as INFERRED or UNVERIFIED; a missing review is "none collected", never a guess.
+- Every product, datasheet, TDS and code link follows `runbook` Link Validation before it is written (fetch, title check, classify, replace dead links, record the date); search and read with StaplerMCP first, then `WebSearch`/`WebFetch`, then the Claude browser MCP (`mcp__claude-in-chrome__*`, when available) for bot-gated retailer pages, prices, stock and review counts.
+
 ### 6. Execution Plan
 
 Organize by phases. For each phase use this template exactly:
 
-**Phase N: [Name]** (~X hours)
+**Phase N: <Name>** (~X hours)
 
 *Setup* (apply Carroll staging principles)
 - Work zone configuration
@@ -217,10 +234,10 @@ Organize by phases. For each phase use this template exactly:
 - Mechanical advantage applications
 
 *Hold Points* — ITP-style (DO-CONFIRM before advancing to next phase)
-Use these designations: **[H] Hold** = cannot proceed without this check; **[W] Witness** = verify and measure; **[R] Review** = document/photograph
-- [H] [specific check that would abort the phase if failed]
-- [W] [measurement or inspection with tolerance]
-- [R] [photo or record for permit file or future reference]
+Use these designations: **[H] Hold** = cannot proceed without this check; **[W] Witness** = verify and measure; **[R] Record** = document/photograph (same gate set as `runbook`)
+- [H] <specific check that would abort the phase if failed>
+- [W] <measurement or inspection with tolerance>
+- [R] <photo or record for permit file or future reference>
 
 *End-of-Session Checklist* (DO-CONFIRM before leaving site)
 - [ ] Work performed matches plan scope — no unauthorized drift
@@ -323,26 +340,15 @@ Include every TDS, code section, and research paper cited anywhere in the plan. 
 6. **Optimization focus** - Professional shortcuts and efficiency techniques
 7. **Colleague tone** - Peer exchange, not instruction
 8. **Logseq format** - Use [[wiki links]] and appropriate tags
-9. **Gawande checklist principle** - Checklists are DO-CONFIRM (check while doing) or READ-DO (check then act); 5-9 killer items max per checklist; omit anything that goes without saying — checklists catch what experts forget under pressure, not teach novices
-10. **ITP hold point principle** - Every phase has at least one [H] Hold that gates advancement; never bury a Hold Point in prose
-11. **GTD separation** - This plan document is a *reference*; the §0 Pre-Work and §6 End-of-Session checklists are *action* items; do not mix them
-
-## Research Protocol
-
-Before generating the plan, use @research agent to:
-1. Verify current Seattle code requirements for project scope
-2. Confirm Seattle permit thresholds and inspection requirements
-3. Research professional/trade techniques (avoid DIY tutorial content)
-4. Find Carroll "Working Alone" techniques for project type
-5. Check current material specifications and availability
-6. Retrieve TDS/SDS URLs for all primary materials — add to §12 Artifact Deeplinks
+9. **Checklists and gates** - Follow `runbook` (Gawande DO-CONFIRM/READ-DO, 5-9 killer items, [H] in every phase). Keep the GTD separation: this plan is *reference*; the §0 Pre-Work and §6 End-of-Session checklists are *action* items; do not mix them
+10. **Atomic pages** - Hub plus child pages per Output Location and `runbook` sizing
 
 ## Output Location
 
-Save the zettel to the personal wiki directory in:
-`~/Documents/personal-wiki/logseq/pages/[Project Name].md`
+Save the plan as a **page set** in `~/Documents/personal-wiki/logseq/pages/`, with page sizes, growth, cross-reference, and filename rules from `runbook` (run `validate_android_filenames.py` after creating pages).
 
-Use a clear, descriptive page name that follows Logseq conventions.
+- **Hub**: `[Project Name].md` holds the properties line, Pre-Work Briefing (§0), synopsis (§1), solo strategy and critical path, the child-page list, reference links, and open questions.
+- **Child pages**: `[Project Name] - [Topic].md`. Default split of the sections above: Engineering Analysis topics (power/load, systems and code, routing, site and hazards) each get a page; Execution Plan with Quality Verification and Contingencies; Materials and Cost; Buying Guide; Decision Log; Research Gaps (the topic map from `runbook`, with open items named).
 
 ## Journal Entry Creation
 
@@ -376,7 +382,7 @@ Create a journal entry with the following structure:
 
 ### 5. Success Confirmation
 After both the project plan and journal entry are created:
-1. Confirm project plan saved to: `logseq/pages/[Project Name].md`
+1. Confirm the hub and each child page were saved under `logseq/pages/` (`[Project Name].md` and `[Project Name] - [Topic].md`), and list them
 2. Confirm journal entry added to: `logseq/journals/YYYY_MM_DD.md`
 3. Provide summary of what was created and key takeaways
 
@@ -384,7 +390,7 @@ After both the project plan and journal entry are created:
 
 1. User runs: `handy:plan "Repointing brick stairs on front of house"`
 2. Command researches best practices for repointing brick/mortar + retrieves TDS URLs
-3. Creates comprehensive plan at: `logseq/pages/Repointing 711 N 60th Front Stairs.md`
+3. Creates the hub `logseq/pages/Repointing 711 N 60th Front Stairs.md` plus child pages such as `Repointing 711 N 60th Front Stairs - Mortar and Materials.md`
 4. Appends entry to: `logseq/journals/2025_12_22.md`
 5. Confirms both files created successfully
 
@@ -402,5 +408,7 @@ Then create the corresponding journal entry documenting the planning work comple
 |-------|--------------|
 | `meta-research-workflow` | Base search methodology and citation discipline for §Research Requirements / §12 Artifact Deeplinks |
 | `knowledge-synthesis` | Base Zettelkasten note structure and `[[wiki link]]`/`#[[Tag]]` linking conventions for §11 Reference Links |
-| `review-longevity-research` | When §5 Tools and Materials involves choosing between specific products/brands, not just retrieving TDS for an already-chosen material |
+| `product-selection` | Builds the Buying Guide page: candidates, validated links, comparison table, decision write-back |
+| `review-longevity-research` | Owner reviews and failure modes for each Buying Guide row, when choosing between specific products/brands |
+| `product-manual-finder` | After purchase: find, verify and store the manual for a bought product |
 

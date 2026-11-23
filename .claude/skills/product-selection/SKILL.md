@@ -13,7 +13,7 @@ Given a product category and requirements, this skill:
 2. **Searches** for 2–4 options across price/quality tiers
 3. **Digs into reviews and longevity** for each candidate — not just spec/price
 4. **Sources** working image URLs from accessible CDNs (not guessed — validated)
-5. **Validates** all product page links return HTTP 200 before including them
+5. **Validates** all product page links return HTTP 200 before including them, and that the page title matches the product (a 200 can be a soft 404, a bot-check or a redirect to a category page; see Link Validation in the `runbook` skill). Lowe's and Amazon block WebFetch but load in the Claude browser MCP (`mcp__claude-in-chrome__*`); use it, when available, to verify those pages and read price, stock and review counts
 6. **Formats** a comparison table for wiki page or stakeholder email
 7. **Records** the selection decision back to the relevant wiki page
 
