@@ -203,8 +203,9 @@ Focus on:
 
 Every item the project purchases gets one row on `[Project Name] - Buying Guide.md`, so selection and ordering happen in one place:
 - Method: run `product-selection` for each item (interview, 2-4 candidates across price tiers, links checked for HTTP 200, comparison table) and `review-longevity-research` for owner reviews and failure modes; add the manufacturer's data sheet and listing mark (UL, ETL) from the TDS research.
-- Columns: item and role in the project; chosen product (or "not chosen" with the spec it must meet); price with date; datasheet or product link; listing or code mark; review status (sources opened, or "none collected"); retailer links (Lowe's, then Amazon, per `product-selection`); status (provisional, approved, ordered).
-- A second table lists alternatives considered and the reason each was dropped, so the choice is not re-litigated.
+- Format: one `###` section per item with short bullets, never a wide table (long cells make it unreadable in Logseq). Each section gives:
+  item and role in the project; chosen product (or "not chosen" with the spec it must meet); price with date; datasheet or product link; listing or code mark; review status (sources opened, or "none collected"); retailer links (Lowe's, then Amazon, per `product-selection`); status (provisional, approved, ordered).
+- A bullet list of alternatives considered, with the reason each was dropped, so the choice is not re-litigated.
 - Record each pick under `## Decisions Made / Locked` as in the `knowledge-synthesis` Decision Write-Back Pattern; give recurring products and retailers a Product & Retailer Zettel; once bought, `product-manual-finder` stores the manual in `logseq/assets/`.
 - Mark any claim not read from the source as INFERRED or UNVERIFIED; a missing review is "none collected", never a guess.
 - Every product, datasheet, TDS and code link follows `runbook` Link Validation before it is written (fetch, title check, classify, replace dead links, record the date); search and read with StaplerMCP first, then `WebSearch`/`WebFetch`, then the Claude browser MCP (`mcp__claude-in-chrome__*`, when available) for bot-gated retailer pages, prices, stock and review counts.
