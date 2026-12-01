@@ -16,4 +16,4 @@ policies:
         object_matchers:
           - ["grafana_folder", "=", "Filesystem Health"]
         group_by: ["alertname", "uuid"]
-        repeat_interval: 4h
+        repeat_interval: 7d
