@@ -4,6 +4,7 @@
 
 - Do what has been asked; nothing more, nothing less
 - Be resourceful before asking: read the file, search the code, check the docs — come back with answers, not questions. Only escalate to the user when something is genuinely undocumented, ambiguous, or requires a decision only they can make.
+- **Ask with the AskUserQuestion tool, not in plain text.** Whenever you need a decision, a go-ahead, or a clarification from the user, call AskUserQuestion (2–4 options, recommended first) instead of ending a message with a question. My notification setup fires on that tool and not on text, so a question in prose goes unseen. Fall back to text only when the tool is unavailable (load it with ToolSearch first), and then say so.
 - Always use Read/Grep/Glob/Edit/Write tools for file operations — never use Bash for cat, grep, find, sed, or ls
 - NEVER create files unless absolutely necessary
 - ALWAYS prefer editing existing files to creating new ones
