@@ -82,6 +82,13 @@ I'll verify all of these items before creating the PR:
 - [ ] API documentation updated
 - [ ] Migration guide provided for breaking changes
 
+### Diagrams for Substantial Changes
+
+- For substantial behavioral or architectural changes, consider a Mermaid diagram in relevant docs and the PR body when it clarifies component relationships, request flows, or state transitions.
+- Invoke `mermaid-diagrams` before authoring any diagram.
+- Skip trivial or decorative diagrams; preserve the repository's PR template structure.
+- Clearly label planned, feature-gated, or operationally disabled paths; never depict them as live behavior.
+
 ## PR Size Analysis
 
 I'll analyze the changes to ensure optimal PR size:
