@@ -7,3 +7,4 @@ case $OS in
     ;;
 esac
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+export CARGO_BUILD_BUILD_DIR="$HOME/.cache/cargo-build/{workspace-path-hash}"
