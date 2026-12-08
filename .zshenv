@@ -7,3 +7,7 @@ case $OS in
     ;;
 esac
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+
+# Per-machine/overlay env drop-ins (e.g. extra PATH dirs). Plain `for`, so no match is a no-op.
+for _f in "$HOME"/.config/zsh/env.d/*.zsh(N); do . "$_f"; done
+unset _f
