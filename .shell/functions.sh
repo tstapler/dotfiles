@@ -177,6 +177,8 @@ function experimental_dir {
 # Clone a repo into ~/code/<host>/<owner>/<repo>, creating the host/owner
 # directories as needed, then cd into the new clone.
 function tyclone {
+  # Tolerate a pasted `git clone <url>` prefix.
+  [[ $1 == git && $2 == clone ]] && shift 2
   local url=$1
   shift
   local dest
