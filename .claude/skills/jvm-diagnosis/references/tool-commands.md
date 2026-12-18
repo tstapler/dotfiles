@@ -39,7 +39,7 @@ java -XX:StartFlightRecording:disk=true,maxage=6h,settings=default -XX:FlightRec
 jcmd <pid> JFR.dump name=1 begin=-15m filename=/tmp/last15m.jfr
 
 jcmd <pid> JFR.check verbose=true
-jcmd <pid> JFR.stop name=diag          # no filename => data discarded
+jcmd <pid> JFR.stop name=diag          # data is discarded unless a filename was set at start or is passed here
 
 # override a single event setting
 jcmd <pid> JFR.start settings=profile jdk.ThreadPark#threshold=5ms filename=/tmp/park.jfr
@@ -66,7 +66,7 @@ Event map and defaults (from the `default.jfc` / `profile.jfc` files at the JDK 
 | Monitor / park | `jdk.JavaMonitorEnter`, `jdk.JavaMonitorWait`, `jdk.ThreadPark` | 20 ms (profile 10 ms) |
 | I/O | `jdk.SocketRead/Write`, `jdk.FileRead/Write` | **20 ms on 21; 1 ms + 100/s throttle on 25** |
 | Virtual threads | `jdk.VirtualThreadPinned` (20 ms), `jdk.VirtualThreadSubmitFailed` | enabled; Start/End off |
-| Leaks | `jdk.OldObjectSample` (+ `path-to-gc-root=true` on start/dump) | enabled, no stack in default |
+| Leaks | `jdk.OldObjectSample` (+ `path-to-gc-roots=true` on start/dump; JDK 21 man page spells it `path-to-gc-root` — confirm with `jcmd <pid> help JFR.dump`) | enabled, no stack in default |
 | Safepoints | `jdk.SafepointBegin/End` | 10 ms |
 | Method timing, JDK 25 | `jdk.MethodTiming`, `jdk.MethodTrace` ([JEP 520](https://openjdk.org/jeps/520)) | needs explicit `filter` |
 

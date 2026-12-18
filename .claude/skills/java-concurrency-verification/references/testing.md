@@ -89,7 +89,7 @@ Defaults: 10 s timeout, 100 ms poll interval/delay ([defaults](https://www.await
 
 ## JUnit 5 guards
 
-Sources: [timeouts](https://docs.junit.org/5.14.1/writing-tests/timeouts.html), [repeated tests](https://docs.junit.org/5.14.1/writing-tests/repeated-tests.html), [parallel execution](https://docs.junit.org/5.14.1/writing-tests/parallel-execution.html). JUnit requires Java 17+ at runtime.
+Sources: [timeouts](https://docs.junit.org/5.14.1/writing-tests/timeouts.html), [repeated tests](https://docs.junit.org/5.14.1/writing-tests/repeated-tests.html), [parallel execution](https://docs.junit.org/5.14.1/writing-tests/parallel-execution.html). JUnit 5 requires Java 8+ at runtime (the 5.14.1 docs); JUnit 6 requires 17+.
 
 ```java
 @Timeout(value = 5, unit = TimeUnit.SECONDS)                         // fail a hang instead of wedging CI

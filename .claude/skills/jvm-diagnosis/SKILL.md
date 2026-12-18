@@ -87,7 +87,7 @@ Exact commands and flags: [references/tool-commands.md](references/tool-commands
 
 ### Leak (heap grows)
 1. `GC.class_histogram` twice, minutes apart under steady load; diff by class.
-2. JFR `jdk.OldObjectSample` with `path-to-gc-root=true` on `JFR.dump` shows what retains sampled objects.
+2. JFR `jdk.OldObjectSample` with `path-to-gc-roots=true` on `JFR.dump` (spelling per JDK 26 `jcmd help`; check `jcmd <pid> help JFR.dump` on yours) shows what retains sampled objects.
 3. Only if needed: `GC.heap_dump -gz=1` and open in a heap analyzer. Large pause + disk cost; do it on one instance drained from traffic.
 4. Check unbounded caches, listeners never removed, `ThreadLocal` in pooled threads, `ClassLoader` leaks (Metaspace).
 

@@ -52,7 +52,7 @@ final class Leased<T extends AutoCloseable> {
     boolean tryAcquire() {
         for (;;) {
             int n = refs.get();
-            if (n == 0) return false;                          // already closed: caller must reload current
+            if (n <= 0) return false;                          // already closed: caller must reload current
             if (refs.compareAndSet(n, n + 1)) return true;
         }
     }
