@@ -21,7 +21,7 @@ Stress tests and jcstress are probabilistic: jcstress's README says most tests "
 | Data races between methods of a `@ThreadSafe`/`synchronized` class | RacerD (Infer) | static, compositional | unsound; compares syntactically identical access paths; ignores `volatile`; not deadlocks |
 | Lock-order cycles / starvation | Infer `--starvation` | static | Java/C++; capture the build |
 | Is my lock-free/volatile code legal under the JMM? Which outcomes can occur? | **jcstress** | stress, probabilistic | hardware/JIT dependent; needs long runs; absence ≠ proof |
-| Is my concurrent data structure linearizable? | **Lincheck** model checking | schedule-controlled (deterministic, reproducible trace) | bounded exploration; Kotlin-first API; JVM only |
+| Is my concurrent data structure linearizable? | **Lincheck** model checking | schedule-controlled (deterministic, reproducible trace) | bounded exploration; docs are Kotlin, Java API and JDK floor unverified — pilot before adopting; fall back to jcstress + stress test |
 | Does an async result eventually appear? | Awaitility (`await().atMost(5, SECONDS).until(...)`) | polling helper | not a race finder; default timeout 10 s, poll 100 ms |
 | Does the test hang? | JUnit `@Timeout` | guard | `SEPARATE_THREAD` mode breaks ThreadLocal/transaction-bound code |
 | Flaky once in N runs? | `@RepeatedTest`, JUnit parallel execution | stress | OS scheduling decides; add `@ResourceLock` for shared state |
@@ -37,7 +37,7 @@ Commands, config and examples per tool:
 What are you verifying?
 │
 ├── A lock/synchronized design (fields guarded by a lock)
-│   ├── Error Prone GuardedBy + SpotBugs IS2_INCONSISTENT_SYNC (always on)
+│   ├── Error Prone GuardedBy + SpotBugs IS2_INCONSISTENT_SYNC (Error Prone every compile, SpotBugs per PR)
 │   ├── @GuardedBy-annotated codebase? ──► Checker Framework Lock Checker (gate)
 │   └── Class is @ThreadSafe? ───────────► RacerD nightly
 │

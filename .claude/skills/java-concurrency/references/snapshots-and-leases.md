@@ -66,20 +66,28 @@ final class Leased<T extends AutoCloseable> {
 
 final class Manager<T extends AutoCloseable> implements AutoCloseable {
     private volatile Leased<T> current;
+    private volatile boolean closed;
     Manager(T initial) { current = new Leased<>(initial); }
 
     Leased<T> acquire() {
         for (;;) {
+            if (closed) throw new IllegalStateException("manager closed");   // else a closed manager spins forever
             Leased<T> l = current;                             // read once
             if (l.tryAcquire()) return l;                      // else the writer swapped; retry
         }
     }
-    void swap(T next) {
+    // swap/close are serialized: two concurrent swappers would release the same `old` twice.
+    synchronized void swap(T next) {
+        if (closed) throw new IllegalStateException("manager closed");
         Leased<T> old = current;
         current = new Leased<>(next);
         old.release();                                         // drop manager's ref
     }
-    @Override public void close() { current.release(); }
+    @Override public synchronized void close() {
+        if (closed) return;
+        closed = true;
+        current.release();
+    }
 }
 
 // reader

@@ -9,17 +9,17 @@ Pairs with `jvm-diagnosis` (prove contention exists), `java-concurrency-verifica
 
 ## Core Rules
 
-1. **Correctness before speed.** A data race is undefined-ish behaviour you cannot benchmark away. JLS 17.4.5: two conflicting accesses (at least one a write) not ordered by happens-before are a data race ([JLS §17.4.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5)).
+1. **Correctness before speed.** A data race means the JMM permits surprising visibility/ordering results; you cannot benchmark that away. JLS 17.4.5: two conflicting accesses (at least one a write) not ordered by happens-before are a data race ([JLS §17.4.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5)).
 2. **Plain `synchronized` / `ReentrantLock` is the default.** Move to a fancier primitive only when a lock profile (JFR `jdk.JavaMonitorEnter`/`jdk.ThreadPark`, `asprof -e lock`) shows contention on that lock *and* a JMH/load test shows the alternative wins. Official Javadoc makes only qualitative performance claims, with no numbers ([evidence](references/primitives-and-semantics.md#what-the-javadoc-claims-about-performance)); blog speedups are unofficial.
 3. **Never hold a lock across I/O or an alien call** (callbacks, listeners, overridable methods). It serializes callers for the I/O duration and invites lock-order deadlocks. This stays true on JDK 24+ even though virtual threads no longer pin on `synchronized`.
 4. **Share immutable data, confine mutable data, guard the rest with one lock per invariant** (the Java Concurrency in Practice principles; book citation, not re-verified here).
 
 ## The Ladder
 
-Stop at the first rung that works.
+Rungs 1–5 and 9–10 are an escalation path: stop at the first that works. Rungs 6–8 are special-purpose structures (map, lease, throttle) chosen by problem shape, not escalation.
 
 1. **Share nothing.** Confine state to one thread/task, communicate through a `BlockingQueue` or return values.
-2. **Immutable objects.** All-`final` fields, safely constructed → safe to share without synchronization ([JLS §17.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5)). Don't leak `this` from the constructor.
+2. **Immutable objects.** All-`final` fields, safely constructed; JLS §17.5 guarantees final-field visibility even across a race ([JLS §17.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5)), but the JSR-133 FAQ still advises synchronization for general publication, so default to publishing via `volatile`/lock/concurrent collection. Don't leak `this` from the constructor.
 3. **Single counter/flag/reference** → `AtomicInteger/Long/Boolean/Reference`; hot, write-heavy statistics counter → `LongAdder`.
 4. **Read-mostly composite state** → *immutable snapshot* in a `volatile` field / `AtomicReference`: writers build a new object and swap; readers do one load.
 5. **Compound invariants over several fields, mixed access** → `synchronized` or `ReentrantLock` (rung 5 is where most code should land).
@@ -74,7 +74,7 @@ What is shared?
 | `CopyOnWriteArrayList` | traversals ≫ mutations (listeners) | every mutation copies; iterator is a snapshot, doesn't see later changes |
 | `Semaphore` | bound concurrency; works with virtual threads | no ownership; untimed `tryAcquire` ignores fairness |
 | `ThreadLocal` | per-thread context | don't use as a pool of costly objects with virtual threads; prefer `ScopedValue` (final in JDK 25, [JEP 506](https://openjdk.org/jeps/506)) for immutable context |
-| `StructuredTaskScope` | structured fan-out/fan-in | **still a preview API through JDK 27**; needs `--enable-preview` |
+| `StructuredTaskScope` | structured fan-out/fan-in | preview in JDK 25–27 per JEPs 505/525/533 (JEP 543 finalizes in 28); needs `--enable-preview` — check your JDK |
 
 Full quotes and URLs: [references/primitives-and-semantics.md](references/primitives-and-semantics.md).
 
@@ -109,6 +109,6 @@ Contended lock found (JFR/async-profiler)?
 - Lock-ordering inversions; acquire in one global order, or use `tryLock` with timeout.
 - `ConcurrentHashMap.compute` that calls back into the same map.
 - Sharing a `SimpleDateFormat`-style non-thread-safe object "because it's read-only".
-- `parallelStream()` / `CompletableFuture.supplyAsync` doing blocking I/O on `ForkJoinPool.commonPool()` (async methods without an executor use the common pool).
+- `parallelStream()` / `CompletableFuture.supplyAsync` doing blocking I/O on `ForkJoinPool.commonPool()` (async methods without an executor use the common pool; the blocking risk is inferred, not stated in the Javadoc).
 - Pooling virtual threads or using ThreadLocals as an object cache (see `jvm-diagnosis/references/virtual-threads.md`).
 - Detecting deadlock: `jcmd <pid> Thread.print` (`-l` for j.u.c locks) and `ThreadMXBean.findDeadlockedThreads()` — the latter covers **platform threads only**.

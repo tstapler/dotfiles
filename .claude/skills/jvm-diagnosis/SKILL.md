@@ -56,8 +56,8 @@ What does the dashboard / the box show?
 
 | Question | First tool | Why / limit |
 |---|---|---|
-| What is the process doing right now? | `jcmd <pid> Thread.print -l` (several dumps, seconds apart) | Low-cost snapshot; omits virtual threads — use `Thread.dump_to_file -format=json` for those |
-| Low-overhead always-on evidence | **JFR** (`jcmd <pid> JFR.start settings=profile ...`) | Built into JDK 11+; <1% target overhead; samples only running Java threads (JDK ≤24 caveats in reference) |
+| What is the process doing right now? | `jcmd <pid> Thread.print -l` (several dumps, seconds apart) | Medium impact per the man page (scales with thread count); omits virtual threads — use `Thread.dump_to_file -format=json` for those |
+| Low-overhead always-on evidence | **JFR** (`jcmd <pid> JFR.start settings=profile ...`) | Built into JDK 11+; designed for low overhead (`default` settings; `profile` samples more — measure it); samples only running Java threads (JDK ≤24 caveats in reference) |
 | CPU with native/kernel frames, waits, locks, allocation, native memory | **async-profiler** (`asprof`) | Not an OpenJDK tool; needs perf_events or `-e ctimer`; run as the JVM's user; see container notes in reference |
 | Where is *waiting* time? | `asprof -e wall -t`, JFR `jdk.JavaMonitorEnter`/`jdk.ThreadPark`/`jdk.SocketRead` | Wall mode samples all threads, including sleeping and blocked |
 | Allocation by site | JFR `jdk.ObjectAllocationSample` or `asprof -e alloc` | Sampled — fine for ranking, not for exact counts. JMH `-prof gc` for B/op in a microbenchmark |
@@ -100,7 +100,7 @@ Exact commands and flags: [references/tool-commands.md](references/tool-commands
 3. Fix categories: shrink critical sections, never hold a lock across I/O, change the structure (→ `java-concurrency`), or fix the slow dependency.
 
 ### Pools
-Throughput plateaus + queue depth rising + CPU low → pool too small or tasks blocking inside it. Check active/queued counts (JMX / metrics), look for tasks that block on other tasks in the same pool (starvation deadlock), and `CompletableFuture` chains running on `ForkJoinPool.commonPool()` doing blocking I/O.
+Throughput plateaus + queue depth rising + CPU low → pool too small or tasks blocking inside it. Check active/queued counts (JMX / metrics), look for tasks that block on other tasks in the same pool (starvation deadlock), and `CompletableFuture` chains running on `ForkJoinPool.commonPool()` doing blocking I/O (inferred risk: the Javadoc only says async methods without an executor use the common pool).
 
 ### Virtual threads
 See [references/virtual-threads.md](references/virtual-threads.md). Short form: JDK 21–23 `synchronized` pins the carrier; JDK 24+ ([JEP 491](https://openjdk.org/jeps/491)) removes that, leaving native-frame/class-init pinning. Never pool virtual threads; bound concurrency with `Semaphore`.
