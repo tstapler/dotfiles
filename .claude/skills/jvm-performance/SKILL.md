@@ -46,7 +46,10 @@ Match what you see in the profile to a category, then open the linked reference 
 
 | Skill | When to apply |
 |-------|--------------|
+| `jvm-diagnosis` | Symptom → tool selection and the profile/benchmark-before-optimization rule |
 | `jfr-profiling` | Collect JFR profiles and collapsed stacks to identify what's hot |
+| `java-concurrency` | Choose primitives (RW lock, StampedLock, atomics, snapshots) before applying lock-contention fixes; `lock-contention.md` shows code, this decides *whether* |
+| `java-concurrency-verification` | Prove a concurrency change is correct (jcstress, Lincheck, static analysis) |
 | `code-spring-boot` | Spring Boot-specific configuration and JPA/Hibernate tuning |
 | `code-refactoring` | Structural refactors after eliminating the performance bottleneck |
 | `code-debugging` | Investigate unexpected JVM crashes or OOM errors |

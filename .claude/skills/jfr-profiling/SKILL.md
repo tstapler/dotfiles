@@ -231,7 +231,9 @@ Sample count in infra threads (EPoll, Kryo, JUnit engine) is expected. If they'r
 
 | Skill | When to apply |
 |-------|--------------|
+| `jvm-diagnosis` | Choose the tool by symptom (jcmd, async-profiler, JMH, thread dumps, virtual threads) before/besides JFR; JFR limits |
 | `jvm-performance` | Fix allocation, GC, lock, or JIT bottlenecks found in the profile |
+| `java-concurrency` | Pick the right lock/atomic/snapshot once a lock profile shows contention |
 | `code-spring-boot` | Spring Boot-specific performance patterns and optimizations |
 | `github-actions-debugging` | Debug CI failures in profiling or benchmark jobs |
 | `mermaid-diagrams` | Visualize call graphs or bottleneck flows as diagrams |
