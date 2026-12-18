@@ -22,6 +22,7 @@ fun update(value: Int): Boolean {
 ```
 
 ## StampedLock for read-heavy shared state
+Only after a lock profile shows this lock is hot. Pitfalls (non-reentrant, no `Condition`, validate before use) and alternatives (immutable snapshot, `ReentrantReadWriteLock`): see `java-concurrency`.
 ```kotlin
 private val lock = StampedLock()
 private var cachedValue = 0
