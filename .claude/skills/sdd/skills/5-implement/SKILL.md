@@ -56,10 +56,21 @@ Planning context degrades code generation quality.
    >
    > Stay within this epic's task files only — do not touch files outside your listed tasks or other epics' work.
    >
+   > **Progress notes:** after each task, append one line to `project_plans/<PROJECT_NAME>/implementation/progress/epic-<N>.md` (task id, status, commit SHA or blocker). Never end your turn with a task finished and no note.
+   >
    > **Return:**
    > - Tasks completed (N/N)
    > - Test results (N passing, N failing)
    > - Any warnings or gaps found
+
+4a. **Worker watchdogs** — borrowed from [Agensh's skill library](https://github.com/microsoft/Agensh/blob/main/skills/README.md) (`publish_nudge`, `idle_watchdog`, `silence_watchdog`, `adaptive_n_agent`, `token_budget`). Apply them while a batch runs:
+
+   - **Duplicate-claim check (before dispatch):** compare the file lists of the epics in the batch. If two epics list the same file, or one epic's tasks largely repeat another's, move one to the next wave instead of running both. Do not launch a replacement for a worker you drop.
+   - **Progress-note nudge:** when a worker returns or a background worker notifies, check that its `progress/epic-<N>.md` has a line for every completed task. If a task is missing, resume that worker with `SendMessage` asking for the note, or add the note yourself from `git log` if the commit exists.
+   - **Idle/silence watchdog:** for background workers, if `progress/epic-<N>.md` and `git log` show no new activity across two of your check-ins, `SendMessage` the worker once asking for status. If there is still no activity at the next check-in, `TaskStop` it and treat it as a crash (re-dispatch per step 5).
+   - **Budget guard:** before each wave, state the planned wave count and cost class from `ESTIMATION.md`. If a worker or repair loop has used more than its epic's share of that estimate, stop dispatching new repair iterations and escalate with `AskUserQuestion` instead of continuing to the 5-iteration cap.
+
+   These are orchestrator-side checks, not Claude Code settings hooks. Wiring them as `Stop`/`PostToolUse` hooks in `~/.claude/settings.json` is a possible follow-up. Hooks fire only in the session that has them configured, so confirm they reach worker subagents before relying on them.
 
 5. **Wait for all parallel workers in this batch to complete before dispatching the next one.**
 
