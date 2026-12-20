@@ -14,6 +14,7 @@ from deploys.ai_tools import ai_tools
 from deploys.asdf import asdf
 from deploys.btrfs_maintenance import btrfs_maintenance
 from deploys.claude import claude
+from deploys.claude_desktop import claude_desktop
 from deploys.dotfiles import dotfiles
 from deploys.fbg import fbg
 from deploys.fonts import fonts
@@ -36,6 +37,7 @@ claude()
 homebrew()
 ai_tools()
 pi()
+claude_desktop()
 sccache()
 
 if host.data.get("zerobrew_enabled"):
