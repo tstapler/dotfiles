@@ -59,7 +59,9 @@ def _install_linux_prerequisites() -> None:
     else:
         _run(
             "Install Linux prerequisites (Arch/Manjaro)",
-            "pacman -Sy --noconfirm --needed base-devel curl file git",
+            # No -y: syncing without -u is an unsupported partial upgrade on Arch
+            # (it pulled openssl 4.x against 3.x-linked packages).
+            "pacman -S --noconfirm --needed base-devel curl file git",
             sudo=True,
         )
 
