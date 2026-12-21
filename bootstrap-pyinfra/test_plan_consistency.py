@@ -19,8 +19,13 @@ CHECKS = ("coverage", "cycles", "shared-files", "wave-inversions", "diagram")
 
 TASK_RE = re.compile(r"^##### Task (E\d+\.\d+[a-z]?):", re.MULTILINE)
 OWNER_RE = re.compile(r"^\*\*OWNER STEP (E\d+\.\d+[a-z]?)", re.MULTILINE)
-BLOCK_END_RE = re.compile(r"^(#{1,5} |\*\*OWNER STEP|---$|\*\(The Plasma)", re.MULTILINE)
-ROW_RE = re.compile(r"^\| (E\d+\.\d+[a-z]?) \| ([\w-]+) \| (\w+) \| (\d+) \| ([^|]*)\| ([^|]*)\|$", re.MULTILINE)
+BLOCK_END_RE = re.compile(
+    r"^(#{1,5} |\*\*OWNER STEP|---$|\*\(The Plasma)", re.MULTILINE
+)
+ROW_RE = re.compile(
+    r"^\| (E\d+\.\d+[a-z]?) \| ([\w-]+) \| (\w+) \| (\d+) \| ([^|]*)\| ([^|]*)\|$",
+    re.MULTILINE,
+)
 SCHEDULE_RE = re.compile(r"^## Task schedule.*?$(.*?)^## ", re.MULTILINE | re.DOTALL)
 DIAGRAM_RE = re.compile(r"```mermaid\nflowchart TD\n(.*?)```", re.DOTALL)
 
@@ -53,7 +58,7 @@ def _split_ids(cell: str) -> list[str]:
 def parse(text: str) -> Parsed:
     parsed = Parsed()
     for match in TASK_RE.finditer(text):
-        rest = text[match.end():]
+        rest = text[match.end() :]
         end = BLOCK_END_RE.search(rest)
         block = rest[: end.start()] if end else rest
         idx = block.rfind("- Files:")
@@ -68,7 +73,9 @@ def parse(text: str) -> Parsed:
     if sched:
         for row in ROW_RE.finditer(sched.group(1)):
             tid, _kind, node, wave, deps, after = row.groups()
-            parsed.schedule[tid] = Row(node, int(wave), _split_ids(deps), _split_ids(after))
+            parsed.schedule[tid] = Row(
+                node, int(wave), _split_ids(deps), _split_ids(after)
+            )
     diagram = DIAGRAM_RE.search(text)
     if diagram:
         for line in diagram.group(1).splitlines():
@@ -128,32 +135,48 @@ def check_plan(text: str) -> Findings:
 
     ids = set(p.task_files) | p.owner_steps
     out["coverage"] += [f"unscheduled: {i}" for i in sorted(ids - set(sched))]
-    out["coverage"] += [f"schedule row for unknown id: {i}" for i in sorted(set(sched) - ids)]
+    out["coverage"] += [
+        f"schedule row for unknown id: {i}" for i in sorted(set(sched) - ids)
+    ]
     dep = {tid: set(r.deps) | set(r.after) for tid, r in sched.items()}
     for tid, ds in dep.items():
-        out["coverage"] += [f"{tid} depends on unknown {x}" for x in sorted(ds) if x not in sched]
+        out["coverage"] += [
+            f"{tid} depends on unknown {x}" for x in sorted(ds) if x not in sched
+        ]
 
-    out["cycles"] += ["task cycle " + " -> ".join(c) for c in find_cycles(_sorted_graph(dep))]
+    out["cycles"] += [
+        "task cycle " + " -> ".join(c) for c in find_cycles(_sorted_graph(dep))
+    ]
     diagram_graph: dict[str, set[str]] = defaultdict(set)
     for a, b in p.edges:
         diagram_graph[a].add(b)
-    out["cycles"] += ["diagram cycle " + " -> ".join(c) for c in find_cycles(_sorted_graph(diagram_graph))]
+    out["cycles"] += [
+        "diagram cycle " + " -> ".join(c)
+        for c in find_cycles(_sorted_graph(diagram_graph))
+    ]
 
     forward: dict[str, set[str]] = defaultdict(set)
     for tid, ds in dep.items():
         for x in ds:
             forward[x].add(tid)
-    files = {t: [f for f in fs if not any(m in f for m in LEDGER)] for t, fs in p.task_files.items()}
+    files = {
+        t: [f for f in fs if not any(m in f for m in LEDGER)]
+        for t, fs in p.task_files.items()
+    }
     ordered_ids = sorted(t for t in files if t in sched)
     for i, a in enumerate(ordered_ids):
-        for b in ordered_ids[i + 1:]:
+        for b in ordered_ids[i + 1 :]:
             shared = [(x, y) for x in files[a] for y in files[b] if overlaps(x, y)]
             if not shared:
                 continue
             if sched[a].wave == sched[b].wave:
-                out["shared-files"].append(f"{a},{b} same wave {sched[a].wave} on {shared[0][0]}")
+                out["shared-files"].append(
+                    f"{a},{b} same wave {sched[a].wave} on {shared[0][0]}"
+                )
             elif b not in reach(forward, a) and a not in reach(forward, b):
-                out["shared-files"].append(f"{a},{b} no dependency path on {shared[0][0]}")
+                out["shared-files"].append(
+                    f"{a},{b} no dependency path on {shared[0][0]}"
+                )
 
     for tid, ds in dep.items():
         for x in sorted(ds):
@@ -164,8 +187,12 @@ def check_plan(text: str) -> Findings:
 
     used = {r.node for r in sched.values()}
     referenced = {n for e in p.edges for n in e}
-    out["diagram"] += [f"edge references undefined node {n}" for n in sorted(referenced - p.nodes)]
-    out["diagram"] += [f"schedule uses undefined node {n}" for n in sorted(used - p.nodes)]
+    out["diagram"] += [
+        f"edge references undefined node {n}" for n in sorted(referenced - p.nodes)
+    ]
+    out["diagram"] += [
+        f"schedule uses undefined node {n}" for n in sorted(used - p.nodes)
+    ]
     out["diagram"] += [f"node defined but no task: {n}" for n in sorted(p.nodes - used)]
     node_deps: dict[str, set[str]] = defaultdict(set)
     for tid, ds in dep.items():
@@ -179,11 +206,17 @@ def check_plan(text: str) -> Findings:
         if not any(b in reach(node_deps, c) for c in node_deps[a] if c != b)
     }
     drawn = set(p.edges)
-    out["diagram"] += ["missing edge {} --> {}".format(*e) for e in sorted(reduction - drawn)]
     out["diagram"] += [
-        "edge not backed by a task dependency (or redundant): {} --> {}".format(*e) for e in sorted(drawn - reduction)
+        "missing edge {} --> {}".format(*e) for e in sorted(reduction - drawn)
     ]
-    out["cycles"] += ["node-level cycle " + " -> ".join(c) for c in find_cycles(_sorted_graph(node_deps))]
+    out["diagram"] += [
+        "edge not backed by a task dependency (or redundant): {} --> {}".format(*e)
+        for e in sorted(drawn - reduction)
+    ]
+    out["cycles"] += [
+        "node-level cycle " + " -> ".join(c)
+        for c in find_cycles(_sorted_graph(node_deps))
+    ]
     return out
 
 
@@ -195,10 +228,19 @@ def _read_plan() -> str | None:
 
 
 def _row_pattern(tid: str) -> re.Pattern[str]:
-    return re.compile(rf"^\| {re.escape(tid)} \| ([\w-]+) \| (\w+) \| (\d+) \| ([^|]*)\| ([^|]*)\|$", re.MULTILINE)
+    return re.compile(
+        rf"^\| {re.escape(tid)} \| ([\w-]+) \| (\w+) \| (\d+) \| ([^|]*)\| ([^|]*)\|$",
+        re.MULTILINE,
+    )
 
 
-def _edit_row(text: str, tid: str, wave: int | None = None, deps: str | None = None, after: str | None = None) -> str:
+def _edit_row(
+    text: str,
+    tid: str,
+    wave: int | None = None,
+    deps: str | None = None,
+    after: str | None = None,
+) -> str:
     def repl(m: re.Match[str]) -> str:
         new_wave = m.group(3) if wave is None else str(wave)
         new_deps = m.group(4) if deps is None else f" {deps} "
@@ -242,10 +284,16 @@ def mutate_same_wave_clash(text: str) -> str:
     p = parse(text)
     ids = sorted(t for t in p.task_files if t in p.schedule)
     for i, a in enumerate(ids):
-        for b in ids[i + 1:]:
-            if any(overlaps(x, y) for x in p.task_files[a] for y in p.task_files[b]
-                   if not any(m in x or m in y for m in LEDGER)):
-                later, earlier = (a, b) if p.schedule[a].wave > p.schedule[b].wave else (b, a)
+        for b in ids[i + 1 :]:
+            if any(
+                overlaps(x, y)
+                for x in p.task_files[a]
+                for y in p.task_files[b]
+                if not any(m in x or m in y for m in LEDGER)
+            ):
+                later, earlier = (
+                    (a, b) if p.schedule[a].wave > p.schedule[b].wave else (b, a)
+                )
                 if p.schedule[later].wave > p.schedule[earlier].wave:
                     return _edit_row(text, later, wave=p.schedule[earlier].wave)
     raise AssertionError("no file-sharing task pair found")
@@ -269,7 +317,11 @@ def mutate_extra_diagram_edge(text: str) -> str:
     for a in nodes:
         for b in nodes:
             if a != b and (a, b) not in existing and (b, a) not in existing:
-                candidate = text.replace("```mermaid\nflowchart TD\n", f"```mermaid\nflowchart TD\n    {a} --> {b}\n", 1)
+                candidate = text.replace(
+                    "```mermaid\nflowchart TD\n",
+                    f"```mermaid\nflowchart TD\n    {a} --> {b}\n",
+                    1,
+                )
                 if "diagram cycle" not in "".join(check_plan(candidate)["cycles"]):
                     return candidate
     raise AssertionError("no extra edge candidate found")
@@ -285,7 +337,9 @@ MUTATIONS: list[tuple[str, Callable[[str], str], str]] = [
 ]
 
 
-def test_plan_should_have_no_cycle_no_shared_file_in_one_wave_no_wave_inversion_and_no_undefined_diagram_node() -> None:
+def test_plan_should_have_no_cycle_no_shared_file_in_one_wave_no_wave_inversion_and_no_undefined_diagram_node() -> (
+    None
+):
     text = _read_plan()
     if text is None:
         return
@@ -305,10 +359,12 @@ def test_mutated_plan_fixtures_should_each_fail_exactly_the_named_check() -> Non
         mutated = mutate(text)
         assert mutated != text, f"{label}: mutation changed nothing"
         fired = _only(check_plan(mutated))
-        assert expected in fired, f"{label}: expected check '{expected}', got {sorted(fired)}"
-        assert fired <= {expected, "cycles", "wave-inversions"} or label in ("same-wave file clash",), (
-            f"{label}: unrelated checks fired: {sorted(fired)}"
+        assert expected in fired, (
+            f"{label}: expected check '{expected}', got {sorted(fired)}"
         )
+        assert fired <= {expected, "cycles", "wave-inversions"} or label in (
+            "same-wave file clash",
+        ), f"{label}: unrelated checks fired: {sorted(fired)}"
 
 
 if __name__ == "__main__":
