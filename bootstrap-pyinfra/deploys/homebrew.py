@@ -28,10 +28,13 @@ right after an explicit `brew update` here, making bootstrap timing
 consistent instead of occasionally paying for a surprise tap fetch.
 """
 
+from pathlib import Path
+
 from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 from pyinfra.operations import files
 
+from brewfile_lint import parse_brewfile
 from common import (
     brew_prefix,
     is_debian_like,
@@ -108,7 +111,52 @@ done""",
     )
 
 
+def find_link_conflicts(prefix: Path, formulae: list[str]) -> list[str]:
+    """Report bin/ links that would stop `brew link` for already-poured kegs.
+
+    A keg in Cellar whose bin/<exe> is shadowed by a file or symlink that isn't
+    brew's own makes `brew bundle` fail with "Could not symlink". Only kegs
+    already in Cellar can be checked; uninstalled formulae are unknowable.
+    """
+    problems: list[str] = []
+    cellar = prefix / "Cellar"
+    for formula in formulae:
+        short = formula.rsplit("/", 1)[-1]
+        kegs = (
+            sorted((cellar / short).glob("*/bin/*"))
+            if (cellar / short).is_dir()
+            else []
+        )
+        for exe in kegs:
+            target = prefix / "bin" / exe.name
+            if not (target.is_symlink() or target.exists()):
+                continue
+            resolved = target.resolve()
+            if cellar in resolved.parents:
+                continue
+            problems.append(
+                f"{target} -> {resolved} blocks brew's {short}; "
+                f"run `brew link --overwrite {short}` to use brew's, or remove "
+                f"{short} from the Brewfile to keep yours"
+            )
+    return problems
+
+
+def _preflight_link_conflicts(brew: str, brewfile: str) -> None:
+    text = Path(brewfile).expanduser().read_text()
+    entries, _ = parse_brewfile(text, brewfile)
+    problems = find_link_conflicts(
+        Path(brew), [e.name for e in entries if e.kind == "brew"]
+    )
+    if problems:
+        raise DeployError(
+            "Brew link conflicts (fix before `brew bundle`):\n  "
+            + "\n  ".join(problems)
+        )
+
+
 def _install_brewfile_packages(brew: str, brewfile: str) -> None:
+    _preflight_link_conflicts(brew, brewfile)
     already_satisfied = shell_ok(
         f"{BREW_ENV} {brew}/bin/brew bundle check --file={brewfile}"
     )

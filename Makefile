@@ -1,4 +1,4 @@
-.PHONY: push pull ready lint ansible-lint shellcheck llm-sync llm-sync-test run pyinfra-lint pyinfra-test pyinfra-dry lint-skills test-lint-skills agent-tool-usage test-agent-tool-usage
+.PHONY: push pull ready lint brewfile-lint brewfile-lint-online ansible-lint shellcheck llm-sync llm-sync-test run pyinfra-lint pyinfra-test pyinfra-dry lint-skills test-lint-skills agent-tool-usage test-agent-tool-usage
 
 BOOTSTRAP_FILES := $(shell find bootstrap -name '*.yml') bootstrap/.ansible-lint bootstrap/hosts
 SHELL_FILES     := install.sh bootstrap/run.sh
@@ -18,7 +18,15 @@ PYINFRA_FILES   := $(shell find bootstrap-pyinfra -name '*.py' -not -path '*/.ve
 	cd bootstrap-pyinfra && uv run ruff check . && uv run ruff format --check . && uv run mypy .
 	@mkdir -p .cache && touch $@
 
+.cache/brewfile-lint.ok: Brewfile Brewfile.linux bootstrap-pyinfra/brewfile_lint.py
+	cd bootstrap-pyinfra && uv run python brewfile_lint.py ../Brewfile ../Brewfile.linux
+	@mkdir -p .cache && touch $@
+
 # Named targets for convenience
+brewfile-lint: .cache/brewfile-lint.ok
+# Asks brew whether every name exists / is deprecated; needs network, so not part of `ready`
+brewfile-lint-online:
+	cd bootstrap-pyinfra && uv run python brewfile_lint.py --online ../Brewfile ../Brewfile.linux
 ansible-lint: .cache/ansible-lint.ok
 shellcheck:   .cache/shellcheck.ok
 pyinfra-lint: .cache/pyinfra-lint.ok
@@ -54,7 +62,7 @@ test-agent-tool-usage:
 	python3 stapler-scripts/test_agent_tool_usage_report.py
 
 # Run all checks — use this before pushing
-ready: .cache/ansible-lint.ok .cache/shellcheck.ok .cache/pyinfra-lint.ok llm-sync-test pyinfra-test
+ready: .cache/ansible-lint.ok .cache/shellcheck.ok .cache/pyinfra-lint.ok .cache/brewfile-lint.ok llm-sync-test pyinfra-test
 	@echo "All checks passed."
 
 lint: ready
