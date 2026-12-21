@@ -33,6 +33,7 @@ from deploys.security_updates import security_updates
 from deploys.shell import shell
 from deploys.ssh_bastion_client import ssh_bastion_client
 from deploys.sudo_mfa import sudo_mfa
+from deploys.system_update_watch import system_update_watch
 from deploys.tymuxd import tymuxd
 from deploys.zerobrew import zerobrew
 
@@ -44,6 +45,7 @@ run_step(local_repo)
 run_step(claude_desktop)
 run_step(google_chrome)
 run_step(security_updates)
+run_step(system_update_watch)
 run_step(sccache)
 
 if host.data.get("zerobrew_enabled"):

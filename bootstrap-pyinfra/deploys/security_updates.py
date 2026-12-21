@@ -26,7 +26,13 @@ USER_UNIT_DIR = os.path.expanduser("~/.config/systemd/user")
 CHECK_SCRIPT = os.path.expanduser("~/dotfiles/stapler-scripts/security-updates-check")
 
 
-def service_unit(description: str, exec_start: str, *, success_exit: str = "") -> str:
+def service_unit(
+    description: str,
+    exec_start: str,
+    *,
+    success_exit: str = "",
+    environment: str = "",
+) -> str:
     lines = [
         "[Unit]",
         f"Description={description}",
@@ -41,6 +47,8 @@ def service_unit(description: str, exec_start: str, *, success_exit: str = "") -
     ]
     if success_exit:
         lines.append(f"SuccessExitStatus={success_exit}")
+    if environment:
+        lines.append(f"Environment={environment}")
     return "\n".join(lines) + "\n"
 
 
@@ -91,7 +99,7 @@ USER_TIMERS: tuple[tuple[str, str, str, dict[str, str]], ...] = (
 )
 
 
-def _deploy_timer(
+def deploy_timer(
     base: str,
     description: str,
     exec_start: str,
@@ -99,6 +107,7 @@ def _deploy_timer(
     *,
     unit_dir: str,
     user: bool,
+    on_calendar: str = "daily",
 ) -> None:
     sudo = not user
     files.put(
@@ -110,7 +119,7 @@ def _deploy_timer(
     )
     files.put(
         name=f"Deploy {base}.timer",
-        src=io.StringIO(timer_unit(description)),
+        src=io.StringIO(timer_unit(description, on_calendar=on_calendar)),
         dest=f"{unit_dir}/{base}.timer",
         mode="0644",
         _sudo=sudo,
@@ -144,10 +153,10 @@ def security_updates() -> None:
         mode="0755",
     )
     for base, description, exec_start, extra in SYSTEM_TIMERS:
-        _deploy_timer(
+        deploy_timer(
             base, description, exec_start, extra, unit_dir=SYSTEM_UNIT_DIR, user=False
         )
     for base, description, exec_start, extra in USER_TIMERS:
-        _deploy_timer(
+        deploy_timer(
             base, description, exec_start, extra, unit_dir=USER_UNIT_DIR, user=True
         )
