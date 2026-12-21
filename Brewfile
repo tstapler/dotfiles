@@ -134,6 +134,8 @@ brew "git-filter-repo"
 brew "git-lfs"
 # Stacked PR workflow manager — keeps .git/machete layout, drives cascade rebases and PR base retargeting
 brew "git-machete"
+# Secret scanner; pinned version in .gitleaks.toml
+brew "gitleaks"
 # Declarative configuration for Gmail filters
 brew "gmailctl"
 # GNU implementation of the famous stream editor

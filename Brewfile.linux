@@ -17,6 +17,7 @@ brew "fzf"
 brew "git"
 brew "git-lfs"
 brew "gh"
+brew "gitleaks"       # secret scanner; pinned version in .gitleaks.toml
 brew "golang"
 brew "htop"
 brew "jq"

@@ -1,0 +1,23 @@
+# gitleaks config for fleet-osctrl secret scanning.
+# Pinned version: gitleaks 8.30.1 (Homebrew stable at time of writing).
+# Default rules stay on; every allowlist entry below needs a reason comment.
+
+title = "dotfiles gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Historic first-scan findings triaged as non-secrets (33 findings, 2400 commits)"
+paths = [
+  # jj conflict-side snapshots duplicate the litellm-proxy files below
+  '''^\.jjconflict-side-[01]/''',
+  # curl examples using placeholder bearer tokens ($OAUTH_TOKEN, test-placeholder)
+  '''^stapler-scripts/litellm-proxy/(CLAUDE\.md|test-proxy\.sh|configure-claude-code\.sh)$''',
+  # documentation of anti-patterns with dummy AWS/APIKey example values
+  '''^\.claude/skills/golang-security/references/secrets\.md$''',
+  # GPG key fingerprint constant (public, not a secret)
+  '''^bootstrap-pyinfra/deploys/secrets\.py$''',
+  # test fixture value for the desktop alert relay
+  '''^stapler-scripts/observability/host/tests/test_desktop_alert_relay\.py$''',
+]
