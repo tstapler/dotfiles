@@ -387,3 +387,13 @@ stapler-scripts/gphotos-organizer/upload_manifest.json
 
 # retired in-repo Darwin marker (the verified marker is machine-local: ~/.local/state/dunnage/darwin-verified)
 stapler-scripts/.disk-cleanup-darwin-ok
+
+# fleet-osctrl secret-bearing paths (tracked templates are re-included below)
+.env.staging
+.env.*
+*.pem
+*.key
+osctrl-api.json
+enroll.secret
+!*.example
+!.env.template
