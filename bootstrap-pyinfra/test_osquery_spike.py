@@ -74,3 +74,9 @@ def test_unknown_flag_is_usage_error() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         result = _run(["--bogus"], {"osqueryi": "true"}, tmp)
         assert result.returncode == 2
+
+
+if __name__ == "__main__":
+    from _test_runner import run_tests
+
+    run_tests(globals())
