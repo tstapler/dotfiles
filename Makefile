@@ -57,6 +57,15 @@ llm-sync-test:
 pyinfra-test:
 	$(call run_tests,bootstrap-pyinfra)
 
+# Guards run_tests: the canary dir holds one failing test sorted before a passing one;
+# the recipe must exit non-zero, name the failing file, and still run the later test.
+test-runner-canary:
+	@out=$$($(call run_tests,bootstrap-pyinfra/canary) 2>&1); rc=$$?; echo "$$out"; \
+	if [ $$rc -eq 0 ]; then echo "canary: run_tests exited 0 despite a failing test" >&2; exit 1; fi; \
+	echo "$$out" | grep -q "FAILED: test_a_fail.py" || { echo "canary: failing file not named" >&2; exit 1; }; \
+	echo "$$out" | grep -q CANARY_Z_RAN || { echo "canary: later test did not run" >&2; exit 1; }; \
+	echo "canary ok"
+
 # Evidence-based tool/skill usage per agent type, mined from real session
 # history across every project (~/.claude/projects) — use before deciding
 # which agents to scope `tools:` for. Pass an agent name for per-invocation
@@ -68,7 +77,7 @@ test-agent-tool-usage:
 	python3 stapler-scripts/test_agent_tool_usage_report.py
 
 # Run all checks — use this before pushing
-ready: .cache/ansible-lint.ok .cache/shellcheck.ok .cache/pyinfra-lint.ok .cache/brewfile-lint.ok llm-sync-test pyinfra-test
+ready: .cache/ansible-lint.ok .cache/shellcheck.ok .cache/pyinfra-lint.ok .cache/brewfile-lint.ok llm-sync-test pyinfra-test test-runner-canary
 	@echo "All checks passed."
 
 lint: ready
