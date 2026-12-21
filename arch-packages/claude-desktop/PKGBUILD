@@ -1,0 +1,31 @@
+# Repackages Anthropic's official Debian build (they publish no Arch package).
+# pkgver and the sha256 are rewritten by ./update-pkgbuild; do not edit by hand.
+pkgname=claude-desktop
+pkgver=19.39161.4
+pkgrel=1
+pkgdesc="Claude desktop app (Chat, Cowork, Claude Code) repackaged from Anthropic's .deb"
+arch=('x86_64')
+url="https://code.claude.com/docs/en/desktop-linux"
+license=('LicenseRef-Anthropic')
+# Runtime deps mirror the .deb's Depends/Recommends. QEMU, OVMF and virtiofsd
+# are hard deps so Cowork works out of the box.
+depends=('gtk3' 'libnotify' 'nss' 'xdg-utils' 'at-spi2-core' 'libdrm' 'mesa'
+         'libxcb' 'libsecret' 'libxtst' 'util-linux-libs' 'glib2' 'alsa-lib'
+         'xdg-desktop-portal' 'libayatana-appindicator' 'ca-certificates'
+         'qemu-system-x86' 'edk2-ovmf' 'virtiofsd')
+optdepends=('kwallet: keep the sign-in under KDE Plasma'
+            'gnome-keyring: keep the sign-in outside KDE Plasma'
+            'xdg-desktop-portal-kde: portal backend for KDE Plasma'
+            'xdg-desktop-portal-gtk: portal backend for GTK desktops')
+# Prebuilt Electron app: stripping would corrupt it.
+options=('!strip' '!debug')
+noextract=("${pkgname}_${pkgver}_amd64.deb")
+source_x86_64=("https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/${pkgname}_${pkgver}_amd64.deb")
+sha256sums_x86_64=('ddd61c133cdafbc7b025a6ef030efe71c2fc99fb78bab394f346dba8a4a686a5')
+
+package() {
+    # A .deb is an ar archive; bsdtar reads it directly. Skip the apt/AppArmor
+    # maintainer scripts: pacman updates replace the apt repo registration.
+    bsdtar -xOf "${srcdir}/${pkgname}_${pkgver}_amd64.deb" 'data.tar.*' |
+        bsdtar -xf - -C "${pkgdir}"
+}

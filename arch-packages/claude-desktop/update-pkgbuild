@@ -1,0 +1,24 @@
+#!/bin/sh
+# Point the PKGBUILD at the newest release in Anthropic's apt index.
+# Run from the package directory by local-repo-build; prints nothing when current.
+set -eu
+BASE=${CLAUDE_DESKTOP_REPO:-https://downloads.claude.ai/claude-desktop/apt/stable}
+
+index=${CLAUDE_DESKTOP_PACKAGES_FILE:-}
+if [ -n "$index" ]; then cat "$index"; else curl -fsSL "$BASE/dists/stable/main/binary-amd64/Packages"; fi |
+    awk -v RS= -F'\n' '{
+        v = s = ""
+        for (i = 1; i <= NF; i++) {
+            if ($i ~ /^Version: /) v = substr($i, 10)
+            else if ($i ~ /^SHA256: /) s = substr($i, 9)
+        }
+        if (v != "" && s != "") print v, s
+    }' | sort -V -k1,1 | tail -n 1 | {
+    read -r version sha256
+    [ -n "${version:-}" ] || { echo "no release found in apt index" >&2; exit 1; }
+    current=$(sed -n 's/^pkgver=//p' PKGBUILD)
+    [ "$current" = "$version" ] && exit 0
+    sed -i -e "s/^pkgver=.*/pkgver=$version/" -e 's/^pkgrel=.*/pkgrel=1/' \
+        -e "s/^sha256sums_x86_64=.*/sha256sums_x86_64=('$sha256')/" PKGBUILD
+    echo "claude-desktop PKGBUILD: $current -> $version"
+}

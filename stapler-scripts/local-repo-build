@@ -1,0 +1,44 @@
+#!/bin/sh
+# Build PKGBUILDs from arch-packages/ into the local pacman repo ([stapler]).
+#   local-repo-build --all        build every package directory
+#   local-repo-build <dir>...     build the given package directories
+# A package dir may hold an executable ./update-pkgbuild that bumps the
+# PKGBUILD to upstream's latest first. Already-built versions are skipped.
+# Runs as the user: the repo dir is user-owned, so no sudo is needed. Build
+# dependencies (base-devel) must already be installed.
+set -eu
+
+REPO=${LOCAL_REPO_DIR:-/var/local/pacman-repo}
+DB=${LOCAL_REPO_NAME:-stapler}
+PKG_ROOT=${ARCH_PACKAGES_DIR:-$HOME/dotfiles/arch-packages}
+CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/local-repo-build
+
+if [ "${1:-}" = "--all" ]; then
+    set -- "$PKG_ROOT"/*/
+elif [ $# -eq 0 ]; then
+    echo "usage: local-repo-build --all | <package-dir>..." >&2
+    exit 2
+fi
+
+mkdir -p "$CACHE/src" "$CACHE/build"
+for dir in "$@"; do
+    [ -f "$dir/PKGBUILD" ] || continue
+    (
+        cd "$dir"
+        [ -x ./update-pkgbuild ] && ./update-pkgbuild
+        export PKGDEST="$REPO" SRCDEST="$CACHE/src" BUILDDIR="$CACHE/build"
+        # --packagelist names the files this PKGBUILD would produce; if they
+        # are all in the repo already there is nothing to do.
+        missing=0
+        for f in $(makepkg --packagelist); do [ -e "$f" ] || missing=1; done
+        [ "$missing" = 1 ] || { echo "$(basename "$dir"): up to date"; exit 0; }
+        # -d: runtime deps are not needed to repackage a prebuilt binary.
+        makepkg -f -d --noconfirm
+        # -R drops the superseded package files and db entries.
+        # shellcheck disable=SC2046  # package paths contain no whitespace
+        repo-add -R "$REPO/$DB.db.tar.zst" $(makepkg --packagelist)
+        echo "$(basename "$dir"): published"
+        notify-send --app-name="Local repo" "$(basename "$dir") update ready" \
+            "Install it from the pamac tray or Discover." >/dev/null 2>&1 || true
+    )
+done
