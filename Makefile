@@ -45,11 +45,17 @@ lint-skills:
 test-lint-skills:
 	python3 stapler-scripts/test_lint_claude_kb.py
 
+# Runs every test_*.py in $(1) with uv, keeps going after a failure, then exits
+# non-zero naming the failed files (a bare `for` loop returns only the last status).
+define run_tests
+cd $(1) && failed=""; for t in test_*.py; do uv run "$$t" || failed="$$failed $$t"; done; if [ -n "$$failed" ]; then echo "FAILED:$$failed" >&2; exit 1; fi
+endef
+
 llm-sync-test:
-	cd stapler-scripts/llm-sync && for test in test_*.py; do uv run "$$test"; done
+	$(call run_tests,stapler-scripts/llm-sync)
 
 pyinfra-test:
-	cd bootstrap-pyinfra && for test in test_*.py; do uv run "$$test"; done
+	$(call run_tests,bootstrap-pyinfra)
 
 # Evidence-based tool/skill usage per agent type, mined from real session
 # history across every project (~/.claude/projects) — use before deciding
