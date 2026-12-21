@@ -27,7 +27,7 @@ from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 from pyinfra.operations import files
 
-from common import brew_prefix, hostname, shell_capture, shell_ok
+from common import brew_prefix, hostname, shell_capture, shell_ok, summarize_output
 
 SSH_DIR = os.path.expanduser("~/.ssh")
 SSH_CONFIG = os.path.join(SSH_DIR, "config")
@@ -46,7 +46,9 @@ class BastionConnection:
 def _op_read(op_path: str) -> str:
     code, output = shell_capture(f'PATH={brew_prefix()}/bin:$PATH op read "{op_path}"')
     if code != 0:
-        raise DeployError(f"op read {op_path} failed — is `op signin` active? {output}")
+        raise DeployError(
+            f"op read {op_path} failed — is `op signin` active? {summarize_output(output)}"
+        )
     return output.strip()
 
 
@@ -79,7 +81,9 @@ def _ensure_bastion_key(key_path: str) -> str:
             f'-C "bastion-{os.environ["USER"]}@{hostname()}"'
         )
         if code != 0:
-            raise DeployError(f"ssh-keygen for {key_path} failed: {output}")
+            raise DeployError(
+                f"ssh-keygen for {key_path} failed: {summarize_output(output)}"
+            )
 
     _, pub_key = shell_capture(f"cat {key_path}.pub")
     return pub_key.strip()

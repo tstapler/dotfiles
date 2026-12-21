@@ -21,7 +21,7 @@ import os
 from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 
-from common import shell_capture, shell_ok
+from common import shell_capture, shell_ok, summarize_output
 
 FORK_URL = "https://github.com/tstapler/zerobrew"
 FORK_BRANCH = "linux-reflink-ficlone"
@@ -32,7 +32,9 @@ LOCAL_BIN = os.path.expanduser("~/.local/bin")
 def _run(step: str, command: str) -> None:
     code, output = shell_capture(command)
     if code != 0:
-        raise DeployError(f"{step} failed ({code}): {output}")
+        raise DeployError(
+            f"{step} failed ({code}): {summarize_output(output, step=step)}"
+        )
 
 
 def _ensure_rust_installed() -> None:

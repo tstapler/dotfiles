@@ -1,4 +1,4 @@
-"""Tests for the update-pkgbuild helper that tracks Anthropic's apt index.
+"""Tests for the update-pkgbuild helpers that track vendors' apt indexes.
 
 Run directly: uv run test_claude_desktop.py
 """
@@ -66,6 +66,38 @@ def test_current_version_leaves_pkgbuild_untouched() -> None:
 
     assert stdout == ""
     assert pkgbuild == original
+
+
+_CHROME_INDEX = """Package: google-chrome-stable
+Version: 159.0.8154.112-1
+SHA256: dddd
+"""
+_CHROME_DIR = os.path.join(
+    os.path.dirname(__file__), "..", "arch-packages", "google-chrome"
+)
+
+
+def test_chrome_updater_splits_version_and_debrev() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy(os.path.join(_CHROME_DIR, "PKGBUILD"), tmp)
+        index = os.path.join(tmp, "index")
+        with open(index, "w") as f:
+            f.write(_CHROME_INDEX.replace("159.0.8154.112-1", "160.0.1.5-2"))
+        out = subprocess.run(
+            [os.path.abspath(os.path.join(_CHROME_DIR, "update-pkgbuild"))],
+            cwd=tmp,
+            env={**os.environ, "CHROME_PACKAGES_FILE": index},
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        with open(os.path.join(tmp, "PKGBUILD")) as f:
+            pkgbuild = f.read()
+
+    assert "pkgver=160.0.1.5\n" in pkgbuild
+    assert "_debrev=2\n" in pkgbuild
+    assert "sha256sums_x86_64=('dddd')" in pkgbuild
+    assert "-> 160.0.1.5-2" in out.stdout
 
 
 if __name__ == "__main__":

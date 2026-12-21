@@ -9,7 +9,7 @@ Run with: uv run pyinfra inventory.py main.py [--dry] [-y]
 
 from pyinfra import host  # type: ignore[attr-defined]  # pyinfra/#439
 
-from common import is_fbg_machine, is_macos, is_wsl
+from common import is_fbg_machine, is_macos, is_wsl, print_step_summary, run_step
 from deploys.ai_tools import ai_tools
 from deploys.asdf import asdf
 from deploys.btrfs_maintenance import btrfs_maintenance
@@ -19,50 +19,58 @@ from deploys.dotfiles import dotfiles
 from deploys.fbg import fbg
 from deploys.fonts import fonts
 from deploys.github import github
+from deploys.google_chrome import google_chrome
 from deploys.homebrew import homebrew
 from deploys.llm_sync import llm_sync
+from deploys.local_repo import local_repo
 from deploys.memory_optimizer import memory_optimizer
 from deploys.nix import nix
 from deploys.overlays import overlays
 from deploys.pi import pi
 from deploys.sccache import sccache
 from deploys.secrets import secrets
+from deploys.security_updates import security_updates
 from deploys.shell import shell
 from deploys.ssh_bastion_client import ssh_bastion_client
 from deploys.sudo_mfa import sudo_mfa
 from deploys.tymuxd import tymuxd
 from deploys.zerobrew import zerobrew
 
-claude()
-homebrew()
-ai_tools()
-pi()
-claude_desktop()
-sccache()
+run_step(claude)
+run_step(homebrew)
+run_step(ai_tools)
+run_step(pi)
+run_step(local_repo)
+run_step(claude_desktop)
+run_step(google_chrome)
+run_step(security_updates)
+run_step(sccache)
 
 if host.data.get("zerobrew_enabled"):
-    zerobrew()
+    run_step(zerobrew)
 
-dotfiles()
-overlays()
-llm_sync()
-shell()
-asdf()
-nix()
-secrets()
-fonts()
-github()
-tymuxd()
+run_step(dotfiles)
+run_step(overlays)
+run_step(llm_sync)
+run_step(shell)
+run_step(asdf)
+run_step(nix)
+run_step(secrets)
+run_step(fonts)
+run_step(github)
+run_step(tymuxd)
 
 if is_fbg_machine():
-    fbg()
+    run_step(fbg)
 
-ssh_bastion_client()
+run_step(ssh_bastion_client)
 
 if host.data.get("sudo_mfa_enabled"):
-    sudo_mfa()
+    run_step(sudo_mfa)
 
 if host.data.get("memory_optimizer_enabled") and not is_wsl() and not is_macos():
-    memory_optimizer()
+    run_step(memory_optimizer)
 
-btrfs_maintenance()
+run_step(btrfs_maintenance)
+
+print_step_summary()

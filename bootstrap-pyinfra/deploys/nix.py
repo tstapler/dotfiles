@@ -14,7 +14,7 @@ import re
 from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 
-from common import arch, is_macos, shell_capture, shell_ok
+from common import arch, is_macos, shell_capture, shell_ok, summarize_output
 
 NIX_BIN = "/nix/var/nix/profiles/default/bin/nix"
 NIX_INSTALL_CHANNEL = "stable"
@@ -69,13 +69,13 @@ def _install_nix() -> None:
         f'curl -fsSL -o {NIX_INSTALLER_PATH} "{url}" && chmod 0755 {NIX_INSTALLER_PATH}'
     )
     if code != 0:
-        raise DeployError(f"Download nix-installer failed: {output}")
+        raise DeployError(f"Download nix-installer failed: {summarize_output(output)}")
 
     code, output = shell_capture(
         f"{NIX_INSTALLER_PATH} install --no-confirm", sudo=True
     )
     if code != 0:
-        raise DeployError(f"nix-installer failed: {output}")
+        raise DeployError(f"nix-installer failed: {summarize_output(output)}")
 
     if os.path.exists(NIX_INSTALLER_PATH):
         os.remove(NIX_INSTALLER_PATH)

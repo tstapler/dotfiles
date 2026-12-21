@@ -18,7 +18,13 @@ from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 from pyinfra.operations import files, systemd
 
-from common import brew_prefix, dev_tools_path_env, is_macos, shell_capture
+from common import (
+    brew_prefix,
+    dev_tools_path_env,
+    is_macos,
+    shell_capture,
+    summarize_output,
+)
 
 LLM_SYNC_DIR = os.path.expanduser("~/dotfiles/stapler-scripts/llm-sync")
 LLM_SYNC_MAIN = os.path.join(LLM_SYNC_DIR, "main.py")
@@ -122,7 +128,7 @@ def llm_sync() -> None:
 
     code, output = shell_capture(sync_command())
     if code != 0:
-        raise DeployError(f"llm-sync failed: {output}")
+        raise DeployError(f"llm-sync failed: {summarize_output(output)}")
 
     # shell_capture returns main.py's combined stdout+stderr verbatim (see
     # its docstring), so this already reproduces PiPackageLedger's

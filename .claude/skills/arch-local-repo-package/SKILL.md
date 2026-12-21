@@ -54,6 +54,13 @@ Result: `pacman`, pamac tray and Discover see installs and updates like any repo
 
 ## Gotchas
 
+- **Replacing an existing package** (AUR build, unofficial AppImage): same pkgname upgrades in place via
+  `pacman -U --needed`. A different pkgname that `Conflicts`/`Provides` yours must be removed first or
+  `--noconfirm` answers the conflict prompt "no" and aborts: pass `replaces=(...)` to
+  `install_from_local_repo`.
+- Second proven example: `arch-packages/google-chrome` (Google's index lists one release per package, so
+  the updater parses `<pkgver>-<debrev>`).
+
 - **Never `pacman -Sy <pkg>`** or `-Sy` alone: unsupported partial upgrade; it broke the
   homebrew deploy (openssl 4.x vs 3.x-linked packages). First install uses `pacman -U`;
   later updates come through `pacman -Syu`/pamac.

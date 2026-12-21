@@ -1,0 +1,27 @@
+#!/bin/sh
+# Point the PKGBUILD at the newest Chrome stable in Google's apt index.
+# Run from the package directory by local-repo-build; prints nothing when current.
+set -eu
+BASE=${CHROME_REPO:-https://dl.google.com/linux/chrome/deb}
+
+index=${CHROME_PACKAGES_FILE:-}
+if [ -n "$index" ]; then cat "$index"; else curl -fsSL "$BASE/dists/stable/main/binary-amd64/Packages"; fi |
+    awk -v RS= -F'\n' '/(^|\n)Package: google-chrome-stable(\n|$)/ {
+        v = s = ""
+        for (i = 1; i <= NF; i++) {
+            if ($i ~ /^Version: /) v = substr($i, 10)
+            else if ($i ~ /^SHA256: /) s = substr($i, 9)
+        }
+        if (v != "" && s != "") print v, s
+    }' | sort -V -k1,1 | tail -n 1 | {
+    read -r debver sha256
+    [ -n "${debver:-}" ] || { echo "no google-chrome-stable in apt index" >&2; exit 1; }
+    version=${debver%-*}
+    debrev=${debver##*-}
+    current="$(sed -n 's/^pkgver=//p' PKGBUILD)-$(sed -n 's/^_debrev=//p' PKGBUILD)"
+    [ "$current" = "$debver" ] && exit 0
+    sed -i -e "s/^pkgver=.*/pkgver=$version/" -e "s/^_debrev=.*/_debrev=$debrev/" \
+        -e 's/^pkgrel=.*/pkgrel=1/' \
+        -e "s/^sha256sums_x86_64=.*/sha256sums_x86_64=('$sha256')/" PKGBUILD
+    echo "google-chrome PKGBUILD: $current -> $debver"
+}

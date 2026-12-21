@@ -16,7 +16,14 @@ from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 from pyinfra.operations import files
 
-from common import brew_prefix, github_personal_user, hostname, shell_capture, shell_ok
+from common import (
+    brew_prefix,
+    github_personal_user,
+    hostname,
+    shell_capture,
+    shell_ok,
+    summarize_output,
+)
 
 SSH_DIR = os.path.expanduser("~/.ssh")
 PRIMARY_KEY = os.path.join(SSH_DIR, "id_ed25519")
@@ -45,7 +52,7 @@ def _generate_keypair(path: str, comment: str) -> None:
         f'ssh-keygen -t ed25519 -f {path} -N "" -C "{comment}"'
     )
     if code != 0:
-        raise DeployError(f"ssh-keygen for {path} failed: {output}")
+        raise DeployError(f"ssh-keygen for {path} failed: {summarize_output(output)}")
 
 
 def _gh_auth_status() -> bool:
@@ -57,7 +64,9 @@ def _authenticate(op_token_path: str) -> None:
         f'{_gh_env()} op read "{op_token_path}" | gh auth login --with-token'
     )
     if code != 0:
-        raise DeployError(f"gh auth login via {op_token_path} failed: {output}")
+        raise DeployError(
+            f"gh auth login via {op_token_path} failed: {summarize_output(output)}"
+        )
 
 
 def _personal_token(personal_user: str) -> tuple[bool, str]:
@@ -88,7 +97,9 @@ def _register_key(pub_key_path: str, title: str, gh_token: str | None = None) ->
             "Then re-run this deploy."
         )
 
-    raise DeployError(f"gh ssh-key add {pub_key_path} failed: {output}")
+    raise DeployError(
+        f"gh ssh-key add {pub_key_path} failed: {summarize_output(output)}"
+    )
 
 
 @deploy("GitHub")

@@ -29,7 +29,7 @@ from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 from pyinfra.operations import files, server, systemd
 
-from common import is_btrfs_root, shell_capture, shell_ok
+from common import is_btrfs_root, shell_capture, shell_ok, summarize_output
 
 GRUB_PATH = "/etc/default/grub"
 GRUB_CMDLINE_REGEX = r'^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)"'
@@ -133,7 +133,9 @@ def _config_from_host_data() -> MemoryOptimizerConfig:
 def _run(step: str, command: str, *, sudo: bool = False) -> None:
     code, output = shell_capture(command, sudo=sudo)
     if code != 0:
-        raise DeployError(f"{step} failed ({code}): {output}")
+        raise DeployError(
+            f"{step} failed ({code}): {summarize_output(output, step=step)}"
+        )
 
 
 def _swapfile_exists(swap_file: str) -> bool:

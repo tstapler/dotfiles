@@ -17,7 +17,14 @@ import urllib.request
 from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 
-from common import arch, brew_prefix, is_macos, shell_capture, shell_ok
+from common import (
+    arch,
+    brew_prefix,
+    is_macos,
+    shell_capture,
+    shell_ok,
+    summarize_output,
+)
 
 CLAUDE_RELEASE_CHANNEL = "stable"
 DOWNLOADS_DIR = os.path.expanduser("~/.claude/downloads")
@@ -74,7 +81,7 @@ def _install_claude() -> None:
 
     code, output = shell_capture(f"{_claude_env()} {INSTALLER_PATH} install")
     if code != 0:
-        raise DeployError(f"Claude Code installer failed: {output}")
+        raise DeployError(f"Claude Code installer failed: {summarize_output(output)}")
 
     os.remove(INSTALLER_PATH)
 
@@ -86,5 +93,7 @@ def claude() -> None:
 
     code, output = shell_capture(f"{_claude_env()} claude --version")
     if code != 0:
-        raise DeployError(f"Claude Code install verification failed: {output}")
+        raise DeployError(
+            f"Claude Code install verification failed: {summarize_output(output)}"
+        )
     print(f"Claude Code installed: {output.strip()}")

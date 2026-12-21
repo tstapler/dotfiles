@@ -1,0 +1,28 @@
+# Repackages Google's official Debian build of Chrome stable. Replaces the AUR
+# package so a new release reaches pamac within a day of Google publishing it.
+# pkgver, _debrev and the sha256 are rewritten by ./update-pkgbuild.
+pkgname=google-chrome
+pkgver=159.0.8154.112
+_debrev=1
+pkgrel=1
+pkgdesc="Google Chrome stable, repackaged from Google's .deb"
+arch=('x86_64')
+url="https://www.google.com/chrome/"
+license=('LicenseRef-Google')
+# Mirrors the .deb's Depends, mapped to Arch names.
+depends=('alsa-lib' 'at-spi2-core' 'cairo' 'ca-certificates' 'libcups' 'dbus'
+         'libdrm' 'expat' 'mesa' 'glib2' 'gtk3' 'nspr' 'nss' 'pango'
+         'systemd-libs' 'vulkan-icd-loader' 'libx11' 'libxcb' 'libxcomposite'
+         'libxdamage' 'libxext' 'libxfixes' 'libxkbcommon' 'libxrandr'
+         'xdg-utils' 'ttf-liberation')
+options=('!strip' '!debug')
+noextract=("google-chrome-stable_${pkgver}-${_debrev}_amd64.deb")
+source_x86_64=("https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_${pkgver}-${_debrev}_amd64.deb")
+sha256sums_x86_64=('41145cd1d7b45a1e6138cb5dd57af3ceadd500693c011638c9befc8be8cede84')
+
+package() {
+    bsdtar -xOf "${srcdir}/google-chrome-stable_${pkgver}-${_debrev}_amd64.deb" 'data.tar.*' |
+        bsdtar -xf - -C "${pkgdir}"
+    # The deb's cron job re-adds Google's apt repo; pacman owns updates here.
+    rm -rf "${pkgdir}/etc/cron.daily" "${pkgdir}/opt/google/chrome/cron"
+}

@@ -32,7 +32,14 @@ from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 from pyinfra.operations import files
 
-from common import brew_prefix, is_debian_like, is_macos, shell_capture, shell_ok
+from common import (
+    brew_prefix,
+    is_debian_like,
+    is_macos,
+    shell_capture,
+    shell_ok,
+    summarize_output,
+)
 
 BREW_ENV = (
     "HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_INSTALL_CLEANUP=1"
@@ -46,7 +53,9 @@ NO_GIT_PROMPT_ENV = (
 def _run(step: str, command: str, *, sudo: bool = False) -> None:
     code, output = shell_capture(command, sudo=sudo)
     if code != 0:
-        raise DeployError(f"{step} failed ({code}): {output}")
+        raise DeployError(
+            f"{step} failed ({code}): {summarize_output(output, step=step)}"
+        )
 
 
 def _install_linux_prerequisites() -> None:

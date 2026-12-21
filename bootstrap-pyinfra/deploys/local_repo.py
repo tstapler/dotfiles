@@ -67,14 +67,23 @@ def install_command(package: str) -> str:
     )
 
 
-def install_from_local_repo(package: str) -> None:
-    """Queue an install of `package` unless it's already installed.
+def install_from_local_repo(package: str, *, replaces: tuple[str, ...] = ()) -> None:
+    """Queue `pacman -U --needed` of the newest built `package` file.
 
-    Call after local_repo(): the package file is produced by the queued build,
-    and the install command resolves it at execution time.
+    --needed makes it a no-op when current and an upgrade when the repo is ahead
+    (e.g. replacing an AUR build of the same name). `replaces` lists installed
+    packages that conflict with it; they're removed first because
+    `--noconfirm` would otherwise answer "no" to the conflict prompt and abort.
+    Call after local_repo(): the package file comes from the queued build, and
+    the install command resolves it at execution time.
     """
-    if shell_ok(f"pacman -Q {package}"):
-        return
+    for old in replaces:
+        if shell_ok(f"pacman -Q {old}"):
+            server.shell(
+                name=f"Remove conflicting {old} (replaced by {package})",
+                commands=[f"pacman -Rns --noconfirm {old}"],
+                _sudo=True,
+            )
     server.shell(
         name=f"Install {package} from the local repo",
         commands=[install_command(package)],

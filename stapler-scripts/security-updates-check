@@ -1,0 +1,37 @@
+#!/bin/sh
+# Daily security check: notify when installed packages have known CVEs that a
+# pending update fixes, and when the running kernel is older than the installed
+# one. Read-only: never syncs the real pacman databases (checkupdates uses a
+# temporary copy, arch-audit only reads), so it cannot cause a partial upgrade.
+set -eu
+
+notify() { # urgency title body
+    notify-send --app-name="Security updates" --urgency="$1" --icon=security-medium \
+        "$2" "$3" >/dev/null 2>&1 || true
+}
+
+# arch-audit exits non-zero when it finds vulnerable packages.
+vulnerable=$(arch-audit --upgradable --quiet 2>/dev/null | tr '\n' ' ' || true)
+pending=$(checkupdates 2>/dev/null | wc -l | tr -d ' ' || true)
+
+running=$(uname -r)
+reboot=""
+case $running in
+*-MANJARO)
+    kernel_pkg=linux$(echo "${running%%-*}" | cut -d. -f1,2 | tr -d .)
+    installed=$(pacman -Q "$kernel_pkg" 2>/dev/null | cut -d' ' -f2 || true)
+    if [ -n "$installed" ] && [ "${running%-MANJARO}" != "$installed" ]; then
+        reboot="running ${running%-MANJARO}, installed $installed"
+    fi
+    ;;
+esac
+
+echo "pending updates: ${pending:-0}; vulnerable with fix: ${vulnerable:-none}; reboot: ${reboot:-no}"
+
+if [ -n "${vulnerable% }" ]; then
+    notify critical "Security fixes available" \
+        "${vulnerable% } -- update now with pamac or 'sudo pacman -Syu' (${pending:-0} updates pending)."
+fi
+if [ -n "$reboot" ]; then
+    notify normal "Reboot recommended" "Kernel updated: $reboot."
+fi

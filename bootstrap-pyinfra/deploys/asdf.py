@@ -17,7 +17,7 @@ import shutil
 from pyinfra.api import deploy  # type: ignore[attr-defined]  # pyinfra/#439
 from pyinfra.api.exceptions import DeployError
 
-from common import brew_prefix, shell_capture
+from common import brew_prefix, shell_capture, summarize_output
 
 DOTFILES_DIR = os.path.expanduser("~/dotfiles")
 TOOL_VERSIONS = os.path.join(DOTFILES_DIR, ".tool-versions")
@@ -71,7 +71,9 @@ def _reshim_after_migration(env: str) -> None:
     # role's `when: asdf_legacy.stat.exists`, checked by the caller.
     code, output = shell_capture(f"{env} asdf reshim")
     if code != 0:
-        raise DeployError(f"asdf reshim failed after legacy migration: {output}")
+        raise DeployError(
+            f"asdf reshim failed after legacy migration: {summarize_output(output)}"
+        )
 
 
 def _add_plugins(env: str, tool_names: list[str]) -> None:
@@ -79,13 +81,13 @@ def _add_plugins(env: str, tool_names: list[str]) -> None:
         code, output = shell_capture(f"{env} asdf plugin add {name}")
         if code == 0 or any(s in output for s in _TOLERATED_PLUGIN_ADD_OUTPUT):
             continue
-        raise DeployError(f"asdf plugin add {name} failed: {output}")
+        raise DeployError(f"asdf plugin add {name} failed: {summarize_output(output)}")
 
 
 def _install_tool_versions(env: str) -> None:
     code, output = shell_capture(f"cd {DOTFILES_DIR} && {env} asdf install")
     if code != 0:
-        raise DeployError(f"asdf install failed: {output}")
+        raise DeployError(f"asdf install failed: {summarize_output(output)}")
 
 
 @deploy("asdf")
@@ -93,7 +95,9 @@ def asdf() -> None:
     brew = brew_prefix()
     code, output = shell_capture(f"{brew}/bin/brew install asdf")
     if code != 0:
-        raise DeployError(f"Install asdf via Homebrew failed: {output}")
+        raise DeployError(
+            f"Install asdf via Homebrew failed: {summarize_output(output)}"
+        )
 
     had_legacy_install = os.path.isfile(os.path.join(ASDF_DATA_DIR, "asdf.sh"))
     _migrate_legacy_install()

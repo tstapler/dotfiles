@@ -5,6 +5,12 @@ from within deploy code (after the host is connected), never from group_data
 (which is static Python evaluated before any host exists).
 """
 
+import os
+import re
+import sys
+import time
+from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 from pyinfra import host  # type: ignore[attr-defined]  # pyinfra/#439
@@ -119,12 +125,15 @@ def shell_ok(command: str, *, sudo: bool = False) -> bool:
     `homebrew.py`'s embedded-`sudo` pacman install failed with "sudo: timed
     out reading password" on an interactive run.
     """
+    started = time.monotonic()
     output = host.get_fact(
         Command,
         f"({command}) >/dev/null 2>&1 && echo __OK__ || echo __FAIL__",
         _sudo=sudo,
     )
-    return output.strip() == "__OK__"
+    ok = output.strip() == "__OK__"
+    _trace_fact(command, 0 if ok else 1, time.monotonic() - started)
+    return ok
 
 
 def shell_capture(command: str, *, sudo: bool = False) -> tuple[int, str]:
@@ -139,10 +148,95 @@ def shell_capture(command: str, *, sudo: bool = False) -> tuple[int, str]:
     real interactive password prompt.
     """
     marker = "__PYINFRA_EXIT__"
+    started = time.monotonic()
     raw = host.get_fact(
         Command,
         f'OUT=$({command} 2>&1); CODE=$?; printf "%s{marker}%d" "$OUT" "$CODE"',
         _sudo=sudo,
     )
     text, _, code_str = raw.rpartition(marker)
+    _trace_fact(command, int(code_str), time.monotonic() - started)
     return int(code_str), text
+
+
+# --- Diagnostics -----------------------------------------------------------
+# Facts and deploy code run while pyinfra is still "Preparing operation files",
+# so nothing is printed there by default. These helpers make that phase
+# visible. Set PYINFRA_DIAG=1 to trace every fact command.
+
+_SLOW_FACT_SECONDS = 5.0
+_KEY_LINE = re.compile(
+    r"error|fail|fatal|conflict|cannot|can't|denied|not found|breaks dependency"
+    r"|already exists|timed out",
+    re.IGNORECASE,
+)
+_DIAG_LOG_DIR = Path.home() / ".cache" / "pyinfra" / "diag"
+_step_log: list[tuple[str, float, bool]] = []
+
+
+def _log(message: str) -> None:
+    print(message, file=sys.stderr, flush=True)
+
+
+def _trace_fact(command: str, code: int, seconds: float) -> None:
+    if os.environ.get("PYINFRA_DIAG"):
+        _log(f"      fact exit={code} {seconds:5.1f}s  {command[:160]}")
+    elif seconds >= _SLOW_FACT_SECONDS:
+        _log(f"      slow fact ({seconds:.1f}s): {command[:160]}")
+
+
+def summarize_output(output: str, *, step: str = "output") -> str:
+    """Condense long command output to what explains a failure.
+
+    Short output is returned unchanged. Long output becomes the distinct
+    error-looking lines plus the last few lines, with the full text saved to
+    ~/.cache/pyinfra/diag/ so nothing is lost.
+    """
+    lines = [line.rstrip() for line in output.splitlines() if line.strip()]
+    max_key, tail = 8, 4
+    if len(lines) <= max_key + tail:
+        return output.strip()
+
+    key_lines = list(dict.fromkeys(ln for ln in lines if _KEY_LINE.search(ln)))
+    parts: list[str] = []
+    if key_lines:
+        parts += ["key lines:", *(f"  {ln}" for ln in key_lines[:max_key])]
+    shown = set(key_lines[:max_key])
+    parts += ["last lines:", *(f"  {ln}" for ln in lines[-tail:] if ln not in shown)]
+
+    _DIAG_LOG_DIR.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", step).strip("-")[:40] or "output"
+    log_path = _DIAG_LOG_DIR / f"{datetime.now().astimezone():%Y%m%d-%H%M%S}-{slug}.log"
+    log_path.write_text(output)
+    parts.append(f"full output ({len(lines)} lines): {log_path}")
+    return "\n".join(parts)
+
+
+def run_step(deploy_fn: Callable[[], object]) -> None:
+    """Run one deploy with a banner and timing so stalls and failures are
+    attributable to a specific deploy during the planning phase."""
+    name = getattr(deploy_fn, "__name__", str(deploy_fn))
+    index = len(_step_log) + 1
+    _log(f"==> [{index}] {name}")
+    started = time.monotonic()
+    try:
+        deploy_fn()
+    except BaseException:
+        seconds = time.monotonic() - started
+        _step_log.append((name, seconds, False))
+        _log(f"==> [{index}] {name} FAILED after {seconds:.1f}s")
+        print_step_summary()
+        raise
+    seconds = time.monotonic() - started
+    _step_log.append((name, seconds, True))
+    _log(f"    {name} ok ({seconds:.1f}s)")
+
+
+def print_step_summary() -> None:
+    if not _step_log:
+        return
+    total = sum(seconds for _, seconds, _ in _step_log)
+    _log("\n==> Planning summary (facts gathered, operations queued)")
+    for name, seconds, ok in sorted(_step_log, key=lambda item: -item[1])[:8]:
+        _log(f"    {'ok  ' if ok else 'FAIL'} {seconds:6.1f}s  {name}")
+    _log(f"    {len(_step_log)} deploys, {total:.1f}s total")
