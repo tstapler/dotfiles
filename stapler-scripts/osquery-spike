@@ -1,0 +1,83 @@
+#!/bin/sh
+# osquery-spike: print each fleet-osctrl spike query and its output as markdown.
+# Read-only (ATC uses a temp SQLite file). Usage: osquery-spike [--root] [--fixtures DIR]
+# Captured outputs land in DIR (default: dotfiles bootstrap-pyinfra/fixtures/real).
+set -u
+
+root=0
+fixtures="${OSQUERY_SPIKE_FIXTURES:-$HOME/dotfiles/bootstrap-pyinfra/fixtures/real}"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --root) root=1 ;;
+        --fixtures)
+            shift
+            [ $# -gt 0 ] || { echo "osquery-spike: --fixtures needs a directory" >&2; exit 2; }
+            fixtures="$1"
+            ;;
+        *) echo "usage: osquery-spike [--root] [--fixtures DIR]" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+if ! command -v osqueryi >/dev/null 2>&1; then
+    echo "osquery-spike: osqueryi not found (install osquery first, Task E4.1c)" >&2
+    exit 1
+fi
+
+if [ "$root" -eq 1 ] && [ "$(id -u)" -ne 0 ]; then
+    echo "osquery-spike: --root must run under sudo" >&2
+    exit 1
+fi
+
+mkdir -p "$fixtures" 2>/dev/null || echo "osquery-spike: cannot create $fixtures; fixtures not saved" >&2
+
+bt='```'
+
+# fence TITLE NAME CMD...: run CMD, print it fenced, save output + status as fixtures NAME.out/.status
+fence() {
+    title="$1"; name="$2"; shift 2
+    out=$("$@" 2>&1); status=$?
+    printf '### %s\n\n%s\n%s %s\n%s\n%s\nexit status: %s\n\n' "$title" "$bt" "\$" "$*" "$out" "$bt" "$status"
+    if [ -d "$fixtures" ]; then
+        printf '%s\n' "$out" >"$fixtures/$name.out" 2>/dev/null
+        printf '%s\n' "$status" >"$fixtures/$name.status" 2>/dev/null
+    fi
+}
+
+printf '# osquery spike results\n\n'
+fence "osqueryi version" osqueryi-version osqueryi --version
+
+if [ "$root" -eq 0 ]; then
+    fence "TLS plugin flags present" tls-flags \
+        osqueryi --json "SELECT name, value FROM osquery_flags WHERE name LIKE 'tls_%' OR name = 'enroll_tls_endpoint'"
+    fence "pacman_packages table absent (expect: no such table)" pacman-packages \
+        osqueryi --json "SELECT count(*) FROM pacman_packages"
+    if command -v checkupdates >/dev/null 2>&1; then
+        fence "checkupdates exit status and output" checkupdates checkupdates
+    else
+        printf '### checkupdates\n\nnot installed; fixture not captured\n\n'
+    fi
+    if command -v arch-audit >/dev/null 2>&1; then
+        fence "arch-audit --upgradable output formats" arch-audit-upgradable arch-audit --upgradable
+    fi
+    exit 0
+fi
+
+fence "user units visible to root osqueryi" user-units \
+    osqueryi --json "SELECT id, active_state, user FROM systemd_units WHERE id LIKE '%security%'"
+
+if command -v sqlite3 >/dev/null 2>&1; then
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    db="$tmp/status.db"
+    sqlite3 "$db" "CREATE TABLE stapler_status(pending_updates INTEGER); INSERT INTO stapler_status VALUES (3);"
+    cat >"$tmp/atc.conf" <<CONF
+{"auto_table_construction": {"stapler_status": {
+  "query": "SELECT pending_updates FROM stapler_status",
+  "path": "$db", "columns": ["pending_updates"], "platform": "linux"}}}
+CONF
+    fence "ATC reads a SQLite file as root" atc-root \
+        osqueryi --config_path "$tmp/atc.conf" --config_plugin filesystem --json "SELECT * FROM stapler_status"
+else
+    printf '### ATC\n\nsqlite3 not installed; spike not run\n\n'
+fi
