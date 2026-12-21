@@ -1,0 +1,22 @@
+{
+  "source": "https://github.com/jmpsec/osctrl",
+  "tag": "v0.7.1",
+  "commit": "8921eea6adb4567882e117e95473f76aeb93b359",
+  "fetched_from": "https://raw.githubusercontent.com/jmpsec/osctrl/<commit>/<path>",
+  "sha256": {
+    "conf/cli/entrypoint.sh": "844fe6ee781d7ecd3e84bf2c0c66502d6776752f921a4b5e97079fd8028f2aba",
+    "conf/dev/air/.air-osctrl-api.toml": "f062377f6dc7da9b9dd6445fe6ad8afa01b87fd010c5fbd6ec6a11809daa838b",
+    "conf/dev/air/.air-osctrl-cli.toml": "5e04665e90cedc7c34581d84098a6196fe1362f088db2a18f83fe91c090deffa",
+    "conf/dev/air/.air-osctrl-frontend.toml": "98d8d491c7a9ae3bdf54cb2dec4aa86ce9a174bc14f118e87b282af7419d131c",
+    "conf/dev/air/.air-osctrl-tls.toml": "fd8bd48ebe6739d489f1a08a1bcfdd5ac949420b3cce725c25bae91ea647789c",
+    "conf/dev/air/frontend-dev-build.sh": "7ee305219e4a90fc66394b87c75c9933bf6027a177ded5b99638eefb80829181",
+    "conf/dev/air/frontend-dev-run.sh": "6b44b1cad53d744f4ba431fdc0768fffb3c79fc12185b44bed738aedf8c6729b",
+    "conf/nginx/frontend-dev.conf": "346a8a2e29e024b7522ec7abff91d8ef46833c557e2d45d8efda4dd533e9fff9",
+    "conf/nginx/nginx.conf": "6a7410bbba865c120987bca647e631b46fd0c567bf2f26f9f19793ce8b54646c",
+    "conf/nginx/osctrl.conf": "286636a0028089394ef0275b854d14c9597076c69155f19fab118c9d95ebad0a",
+    "conf/osquery/entrypoint.sh": "44a22795b83f63beeb1967c938421af496534155b0ccb2ee54055ad82c05c857",
+    "conf/staging/bootstrap.sh": "98d9d9519b1ed8e6355b52ee985f9b87d036656978bb79e40bcb26e536f3aa69",
+    "conf/tls/openssl.cnf.example": "d7b296679841a195c91e3e1c167e6de7244d2084e38cf441f1f9c416f2bb1f30",
+    "docker-compose-staging.yml": "c4fefb4a34c2d00317a397a2c8b7fe36ba0292bc407888e9fdd20fe38db3920b"
+  }
+}
