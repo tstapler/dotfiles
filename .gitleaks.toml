@@ -21,3 +21,16 @@ paths = [
   # test fixture value for the desktop alert relay
   '''^stapler-scripts/observability/host/tests/test_desktop_alert_relay\.py$''',
 ]
+
+# Narrow entries (rule AND path) so other rules still scan these files.
+[[allowlists]]
+description = "sha256 file digests in the vendored osctrl provenance record (key name contains 'api')"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^bootstrap-pyinfra/deploys/files/osctrl/PROVENANCE\.json$''']
+
+[[allowlists]]
+description = "dummy secret literal used to test log redaction"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^bootstrap-pyinfra/test_diag_redaction\.py$''']

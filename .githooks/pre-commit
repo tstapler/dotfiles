@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Blocks commits that stage secrets. Install per clone with `make install-hooks`.
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks not installed (brew install gitleaks); refusing to commit unscanned" >&2
+  exit 1
+fi
+
+cd "$(git rev-parse --show-toplevel)"
+config=()
+[ -f .gitleaks.toml ] && config=(--config .gitleaks.toml)
+exec gitleaks git --staged --no-banner --redact --verbose "${config[@]}"

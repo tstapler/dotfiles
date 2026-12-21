@@ -1,4 +1,4 @@
-.PHONY: push pull ready lint brewfile-lint brewfile-lint-online ansible-lint shellcheck llm-sync llm-sync-test run pyinfra-lint pyinfra-test pyinfra-dry lint-skills test-lint-skills agent-tool-usage test-agent-tool-usage
+.PHONY: push pull ready lint brewfile-lint brewfile-lint-online ansible-lint shellcheck llm-sync llm-sync-test run pyinfra-lint pyinfra-test pyinfra-dry lint-skills test-lint-skills agent-tool-usage test-agent-tool-usage secret-scan install-hooks
 
 BOOTSTRAP_FILES := $(shell find bootstrap -name '*.yml') bootstrap/.ansible-lint bootstrap/hosts
 SHELL_FILES     := install.sh bootstrap/run.sh
@@ -76,8 +76,16 @@ agent-tool-usage:
 test-agent-tool-usage:
 	python3 stapler-scripts/test_agent_tool_usage_report.py
 
+# Scans full history plus working tree; allowlists live in .gitleaks.toml
+secret-scan:
+	gitleaks detect --no-banner --redact --config .gitleaks.toml
+
+# core.hooksPath is per clone; `make ready` stays the real gate
+install-hooks:
+	git config core.hooksPath .githooks
+
 # Run all checks — use this before pushing
-ready: .cache/ansible-lint.ok .cache/shellcheck.ok .cache/pyinfra-lint.ok .cache/brewfile-lint.ok llm-sync-test pyinfra-test test-runner-canary
+ready: .cache/ansible-lint.ok .cache/shellcheck.ok .cache/pyinfra-lint.ok .cache/brewfile-lint.ok llm-sync-test pyinfra-test test-runner-canary secret-scan
 	@echo "All checks passed."
 
 lint: ready
