@@ -40,6 +40,18 @@ run this from a real terminal, not a non-interactive shell.
 | `ssh-bastion-client` | Ported, no sudo needed — run live twice on this machine with the default empty `bastion_op_item` (no bastion configured here), correctly no-op both times (zero operations queued). The configured path (`op read`, keygen, SSH config + escutcheon.toml rendering) is code-review + `test_ssh_bastion_client.py` only — deliberately not triggered for real without a `bastion_op_item` set, since it writes real SSH config/keys and queries 1Password (same caution as `fbg`) | `deploys/ssh_bastion_client.py` |
 | `memory-optimizer` (no Ansible-role equivalent in `bootstrap/` — lives in `stapler-scripts/roles/memory-optimizer`, invoked from `bootstrap/playbook.yml`) | Ported, NOT run live anywhere — every task needs root (swapfile/zswap/GRUB/systemd/sysctl), and this session has no real terminal for the sudo prompts. Code review + the GRUB-cmdline regex/replacement pure-logic check in `test_memory_optimizer.py` are the verification so far. Needs a real terminal to run live and confirm idempotency before removing from `playbook.yml` | `deploys/memory_optimizer.py` |
 
+### Rollback for the five live-verify deploys
+
+Commands derived from each deploy's source; run the deploys singly so a failure is local. Each row is checked by `test_readme_rollback.py`.
+
+| Deploy | Rollback |
+|---|---|
+| `security_updates` | Rollback: `systemctl --user disable --now security-updates-check.timer flatpak-user-update.timer`; `rm ~/.config/systemd/user/{security-updates-check,flatpak-user-update}.{service,timer}`; `systemctl --user daemon-reload`; `sudo systemctl disable --now pacman-download-updates.timer flatpak-system-update.timer`; `sudo rm /etc/systemd/system/{pacman-download-updates,flatpak-system-update}.{service,timer}`; `sudo systemctl daemon-reload`. Optionally `sudo pacman -Rns arch-audit libnotify` (keep `pacman-contrib`: the osquery precondition needs `checkupdates`). |
+| `system_update_watch` | Rollback: `systemctl --user disable --now system-update-watch.timer`; `rm ~/.config/systemd/user/system-update-watch.{service,timer}`; `systemctl --user daemon-reload`. |
+| `local_repo` | Rollback: first remove packages installed from it (`sudo pacman -Rns claude-desktop google-chrome`); `systemctl --user disable --now local-repo-build.timer`; `rm ~/.config/systemd/user/local-repo-build.{service,timer}`; `systemctl --user daemon-reload`; `sudo sed -i '\#^Include = /etc/pacman.d/local-repo.conf$#d' /etc/pacman.conf` (the deploy adds an `Include` line, not a `[stapler]` section); `sudo rm /etc/pacman.d/local-repo.conf`; `sudo rm -r /var/local/pacman-repo`. No clean rollback for `base-devel` and `libarchive` (shared with other software; leave installed). |
+| `claude_desktop` | Rollback: `sudo pacman -Rns claude-desktop`; `sudo rm /etc/modules-load.d/vhost_vsock.conf`; `sudo gpasswd -d "$USER" kvm` (only if the deploy added you; log out and in). No clean rollback for the removed `claude-desktop-appimage`: reinstall it from the AUR if wanted. |
+| `google_chrome` | Rollback: `sudo pacman -Rns google-chrome`. No clean rollback for an AUR-built `google-chrome` the deploy upgraded in place: reinstall it from the AUR if wanted. |
+
 **`ai_tools`** (no Ansible equivalent — new): provisions the Tyler-owned tools used by
 both Claude and Pi. Kibitzer and consolette come from `tstapler/homebrew-tap` on macOS
 and Linux, with stable links under `~/.local/bin`; stapler-mcp is built with Cargo from
