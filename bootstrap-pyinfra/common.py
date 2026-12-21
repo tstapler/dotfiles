@@ -5,10 +5,13 @@ from within deploy code (after the host is connected), never from group_data
 (which is static Python evaluated before any host exists).
 """
 
+import base64
+import json
 import os
 import re
 import sys
 import time
+import urllib.parse
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -170,7 +173,7 @@ _KEY_LINE = re.compile(
     r"|already exists|timed out",
     re.IGNORECASE,
 )
-_DIAG_LOG_DIR = Path.home() / ".cache" / "pyinfra" / "diag"
+_secret_forms: set[str] = set()
 _step_log: list[tuple[str, float, bool]] = []
 
 
@@ -185,6 +188,49 @@ def _trace_fact(command: str, code: int, seconds: float) -> None:
         _log(f"      slow fact ({seconds:.1f}s): {command[:160]}")
 
 
+def _diag_log_dir() -> Path:
+    return Path.home() / ".cache" / "pyinfra" / "diag"
+
+
+def register_secret(value: str) -> None:
+    """Register a secret so redact() masks it and its base64, URL and JSON forms.
+
+    Redaction is exact-match only: a value split across lines, hex-encoded or
+    hashed is not caught, so secrets must also stay off argv.
+    """
+    if not value:
+        return
+    forms = {
+        value,
+        base64.b64encode(value.encode()).decode(),
+        urllib.parse.quote(value, safe=""),
+        json.dumps(value)[1:-1],
+    }
+    _secret_forms.update(f for f in forms if f)
+
+
+def redact(text: str) -> str:
+    # Longest first so an encoded form containing the plain value is masked whole.
+    for form in sorted(_secret_forms, key=len, reverse=True):
+        text = text.replace(form, "***")
+    return text
+
+
+def _write_private_log(directory: Path, name: str, text: str) -> Path:
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    directory.chmod(0o700)
+    for attempt in range(100):
+        path = directory / (name if attempt == 0 else f"{name}.{attempt}")
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            continue
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
+        return path
+    raise FileExistsError(f"no free diag log name for {name} in {directory}")
+
+
 def summarize_output(output: str, *, step: str = "output") -> str:
     """Condense long command output to what explains a failure.
 
@@ -192,6 +238,7 @@ def summarize_output(output: str, *, step: str = "output") -> str:
     error-looking lines plus the last few lines, with the full text saved to
     ~/.cache/pyinfra/diag/ so nothing is lost.
     """
+    output = redact(output)
     lines = [line.rstrip() for line in output.splitlines() if line.strip()]
     max_key, tail = 8, 4
     if len(lines) <= max_key + tail:
@@ -204,10 +251,9 @@ def summarize_output(output: str, *, step: str = "output") -> str:
     shown = set(key_lines[:max_key])
     parts += ["last lines:", *(f"  {ln}" for ln in lines[-tail:] if ln not in shown)]
 
-    _DIAG_LOG_DIR.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^A-Za-z0-9]+", "-", step).strip("-")[:40] or "output"
-    log_path = _DIAG_LOG_DIR / f"{datetime.now().astimezone():%Y%m%d-%H%M%S}-{slug}.log"
-    log_path.write_text(output)
+    log_name = f"{datetime.now().astimezone():%Y%m%d-%H%M%S}-{slug}.log"
+    log_path = _write_private_log(_diag_log_dir(), log_name, output)
     parts.append(f"full output ({len(lines)} lines): {log_path}")
     return "\n".join(parts)
 
