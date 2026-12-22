@@ -1,0 +1,18 @@
+[Unit]
+Description=dunnage watch: report (or safely clean) when the disk passes the used-space threshold
+Documentation=https://github.com/tstapler/dunnage/blob/main/docs/how-to/run-dunnage-watch-on-a-timer.md
+
+[Service]
+Type=oneshot
+# Install the binary here, or edit the path: `cargo install --path crates/cli` puts it in ~/.cargo/bin.
+# `%%` is a literal percent sign in a unit file. `--apply-safe` cleans only the safe kinds (caches, uv);
+# guarded kinds (bazel, worktrees, plugins) are reported, never deleted. Drop the flag for report-only.
+ExecStart=%h/.cargo/bin/dunnage watch --above 80%% --apply-safe
+# Exit 10 means "over the threshold, nothing left to do now": expected, not a failure of the unit.
+SuccessExitStatus=0 10
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=idle
+# The tool refuses to run twice at once (it takes its own lock); this keeps a slow run from piling up.
+TimeoutStartSec=30min
+NoNewPrivileges=yes

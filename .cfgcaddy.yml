@@ -75,6 +75,10 @@ links:
   - src: .config/finicky/finicky.js
     dest: .config/finicky/finicky.js
     os: "Darwin"
+  # Per-file: ~/.config/systemd/user also holds units this repo doesn't own.
+  - src: .config/systemd/user/dunnage-watch.*
+    dest: .config/systemd/user
+    os: "Linux"
 
 ignore:
   # Globbing patterns to ignore when

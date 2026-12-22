@@ -1,0 +1,12 @@
+[Unit]
+Description=Run dunnage watch hourly
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+# Spread runs so several machines do not scan at the same moment.
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
