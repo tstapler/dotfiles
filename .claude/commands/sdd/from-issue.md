@@ -1,0 +1,1 @@
+../../skills/sdd/skills/from-issue/SKILL.md

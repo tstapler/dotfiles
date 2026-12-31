@@ -86,6 +86,7 @@ Do not discuss implementation approaches, technology choices, or architecture un
 **Date**: <YYYY-MM-DD>
 **Type**: <new service | feature addition | migration | bug fix>
 **Complexity**: <1 — quick task | 2 — focused feature | 3 — system design | 4 — high-stakes / cross-cutting>
+**Issue**: <#N — URL of the GitHub issue this closes; leave the line out if there is none>
 
 ## Problem Statement
 <what problem this solves, for whom>

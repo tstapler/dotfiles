@@ -22,6 +22,8 @@ Use parallel Agent calls, not coordinator subagents. At each phase that benefits
 
 ## Phase 1 — Ideate (this thread)
 
+If `project_plans/<PROJECT_NAME>/requirements.md` already exists with an `**Issue**` line, `/sdd:from-issue` has done this phase: read the file and go on to the Complexity check below. Otherwise:
+
 Read `.claude/commands/sdd/1-ideate.md` and execute its instructions exactly.
 
 Orchestration addition: if `$ARGUMENTS[0]` was provided, use it as the project name and skip the project name question.
